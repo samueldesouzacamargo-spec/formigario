@@ -157,3 +157,8 @@ body.desk:not(.widget) .deskhead{display:flex;align-items:center;gap:4px;positio
 .deskhead [data-a=close]:hover{background:#c0392b}
 .deskhead [data-a=min],.deskhead [data-a=close]{font-size:18px;padding:0}
 body.desk:not(.widget) .pgrip{display:block;position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:21;cursor:nwse-resize;background:linear-gradient(135deg,transparent 0 55%,var(--mute) 55% 62%,transparent 62% 72%,var(--mute) 72% 79%,transparent 79%)}
+
+/* espécie ainda trancada */
+.opt.locked{opacity:.55;cursor:not-allowed}
+.opts input[type=range]{width:100%;accent-color:var(--acc)}
+.opts output{color:var(--mute);font-size:13px;margin-left:4px}

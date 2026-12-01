@@ -6,7 +6,7 @@ import { drawBg } from './backgrounds';
 import { drawTerrain } from './terrain';
 import { drawLife } from './sprites';
 import { drawSkyBack, drawSkyFront, type Rain } from './sky';
-import { drawCritters } from './critters';
+import { drawCritters, invader } from './critters';
 
 export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
   const ctx = cv.getContext('2d')!;
@@ -35,6 +35,7 @@ export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
       if (clock) ctx.drawImage(hills, 0, 0);
       ctx.drawImage(ter, 0, 0);
       drawLife(ctx, w, now);
+      if (w.bug && w.bug.x >= -6 && w.bug.x < W + 6) { const bx = Math.max(0, Math.min(W - 1, w.bug.x)); invader(ctx, w.bug.x, SURF - 1 - w.S.mound[bx], w.bug.dir, w.bug.step, w.bug.state === 'luta'); }
       drawSkyFront(ctx, bg, w.S.dayNight, rain, now, date);
       drawCritters(ctx, bg, w.S.mound, w.S.dayNight, w.rain > 0, now);
       // etiquetas só mudam quando uma câmara abre ou a planta liga

@@ -3,10 +3,11 @@ import { W, totalFood, roomOf, calcWant, log, type World } from './world';
 import { spawn, birthCell, digCell, dropTreat } from './ants';
 import { walkable } from './path';
 import { localThink } from './brain/local';
-import { startRain, startWorm, nature } from './events';
+import { startRain, startWorm, startBug, startBanquet, nature } from './events';
 import { rebalance } from './roles';
 import { stepLife, react, TRAITS } from './life';
 import { levelOf, antCap } from '../data/levels';
+import { SPECIES } from '../data/species';
 import { ROOMS } from '../data/rooms';
 
 const prosRate = (w: World) => 0.6 + w.ants.length * 0.04;
@@ -26,6 +27,11 @@ function checkLevel(w: World) {
   w.level = nl; calcWant(w); w.dirty = true;
   const nr = w.rooms.find((r) => r.ph === nl);
   log(w, `Nível ${nl}! ` + (nr ? `Nova câmara liberada: ${ROOMS[nr.type][0]}.` : 'A colônia está mais forte.'));
+  w.fx.chime++;
+  if (nl > w.S.best) {
+    for (const s of Object.values(SPECIES)) if (s.unlock > w.S.best && s.unlock <= nl) log(w, `Nova espécie liberada: ${s.name}! Dá pra começar uma fazenda com ela na aba Espécie.`);
+    w.S.best = nl;
+  }
   w.brain.t = 0; w.brain.lock = 0; w.brain.event = true;
   react(w, 'nivel');
 }
@@ -73,7 +79,7 @@ export function evaporate(ph: Float32Array) {
 
 const GIFT: Record<string, string> = { folha: 'Uma folha veio caindo do alto e pousou no chão.', acucar: 'Alguém derrubou um torrão de açúcar lá em cima.', grilo: 'Um grilo distraído pousou na superfície.' };
 
-/** eventos aleatórios: a cada ~90 s simulados, chance de chuva, minhoca ou um presente da natureza */
+/** eventos aleatórios: a cada ~90 s simulados, chance de chuva, minhoca, presente da natureza, besouro ou banquete */
 export function weather(w: World, d: number) {
   if (w.rain > 0 && (w.rain -= d) <= 0) {
     w.rain = 0;
@@ -91,6 +97,8 @@ export function weather(w: World, d: number) {
     dropTreat(w, t, twig);
     log(w, twig ? 'Um galho cheio de folhas caiu perto do formigueiro.' : GIFT[t]);
   } else if (r < 0.32 && !w.worm) startWorm(w);
+  else if (r < 0.40 && !w.rain && !w.bug && w.level >= 1 && w.ants.length >= 4) startBug(w);
+  else if (r < 0.44 && !w.rain && w.level >= 2 && w.treats.length + w.falls.length < 2) startBanquet(w);
 }
 
 export const fmtDur = (s: number) => {

@@ -119,6 +119,30 @@ function plug(w: World, a: Ant) {
   });
 }
 
+/**
+ * Besouro na porta: as mais corajosas (e quem cava) sobem pra defender a entrada.
+ * Quem já está indo não é chamado de novo. Devolve quantas foram chamadas.
+ */
+export function rally(w: World, want: number) {
+  const going = w.ants.filter((a) => a.task === 'guard').length;
+  const rank = (a: Ant) => (a.mind.trait === 'corajosa' ? 0 : a.mind.trait === 'medrosa' ? 3 : a.role === 'dig' ? 1 : 2);
+  const pool = w.ants.filter((a) => a.task !== 'guard' && !a.mind.nap && a.mind.hold <= 0 && a.mind.trait !== 'medrosa').sort((a, b) => rank(a) - rank(b));
+  let n = 0;
+  for (const a of pool) {
+    if (going + n >= want) break;
+    const r = nav(w, a.i, toSurface((x) => Math.abs(x - w.ex) <= 4));
+    if (!r) continue;
+    if (a.target >= 0) { w.reserved.delete(a.target); a.target = -1; }
+    if (a.carry === 'terra' || a.carry === 'lixo') a.carry = null;
+    a.task = 'guard'; a.wait = 0; a.load = 0;
+    // fica de guarda enquanto o besouro estiver por perto
+    const watch = () => { a.wait = 1.5 + Math.random(); a.then = () => { if (w.bug && w.bug.state !== 'foge') watch(); else a.task = 'idle'; }; };
+    go(a, r, watch);
+    n++;
+  }
+  return n;
+}
+
 /** desce pra longe da entrada e espera a chuva */
 function shelter(w: World, a: Ant) {
   a.task = 'idle';
@@ -192,7 +216,7 @@ function idle(w: World, a: Ant) {
 
 export function digCell(w: World, i: number) {
   if (w.S.dug[i] || !w.want[i]) return 0;
-  w.S.dug[i] = 1; w.want[i] = 0; w.wantLeft--; w.dirty = true;
+  w.S.dug[i] = 1; w.want[i] = 0; w.wantLeft--; w.dirty = true; w.fx.dig++;
   const id = w.roomId[i];
   if (id >= 0) w.rooms[id].dugN++;
   return 1;

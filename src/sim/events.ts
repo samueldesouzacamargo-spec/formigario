@@ -1,8 +1,8 @@
 // Coisas que acontecem sozinhas: chuva fraca/tempestade (tampar a entrada ou alagar),
-// folhas e galhos caindo, minhoca atravessando a terra.
+// folhas e galhos caindo, minhoca atravessando a terra, besouro invasor e banquete.
 import { W, H, SURF, log, type World } from './world';
-import { takeCover, dropTreat } from './ants';
-import { react } from './life';
+import { takeCover, dropTreat, rally } from './ants';
+import { react, emote } from './life';
 
 const wake = (w: World) => { w.brain.t = 0; w.brain.lock = 0; w.brain.event = true; };
 
@@ -19,6 +19,69 @@ export function startWorm(w: World) {
   const y = SURF + 14 + ((Math.random() * (H - SURF - 34)) | 0);
   w.worm = { x: dir > 0 ? -10 : W + 10, y, y0: y, dir, ph: Math.random() * 6, mt: 0, body: [] };
   log(w, 'Uma minhoca está atravessando a terra.');
+}
+
+/** quantas formigas de guarda o besouro pede: uma a cada 4, de 2 a 5 */
+export const guardsFor = (w: World) => Math.max(2, Math.min(5, Math.ceil(w.ants.length / 4)));
+const BUG_HP = 7, BUG_PATIENCE = 22; // mordidas pra expulsar; segundos na porta antes de entrar
+
+export function startBug(w: World) {
+  const dir: 1 | -1 = w.ex > W / 2 ? 1 : -1; // vem pelo lado mais longe da entrada
+  w.bug = { x: dir > 0 ? -8 : W + 8, dir, hp: BUG_HP, mt: 0, state: 'vem', t: 0, step: 0 };
+  log(w, 'Um besouro invasor está vindo direto pra entrada! As corajosas sobem pra defender.');
+  rally(w, guardsFor(w)); wake(w);
+  react(w, 'besouro');
+  w.fx.thump++;
+}
+
+/** formigas encostadas no besouro, na superfície ou na boca do ninho */
+const fighters = (w: World, x: number) => w.ants.filter((a) => { const ax = a.i % W, ay = (a.i / W) | 0; return Math.abs(ax - x) <= 9 && ay >= SURF - 3 && ay <= SURF + 3; });
+
+function stepBug(w: World, d: number) {
+  const b = w.bug;
+  if (!b) return;
+  const move = (spd: number) => { b.mt += d * spd; while (b.mt >= 1) { b.mt--; b.x += b.dir; b.step++; } };
+  if (b.state === 'vem') {
+    move(5);
+    if (Math.abs(b.x - w.ex) <= 5) { b.state = 'luta'; b.t = 0; }
+    else if ((b.t += d) > 1) { b.t = 0; rally(w, guardsFor(w)); }
+    return;
+  }
+  if (b.state === 'luta') {
+    b.t += d;
+    const f = fighters(w, b.x);
+    // cada formiga morde; a corajosa morde dobrado e a bala é gigante
+    const bite = f.reduce((s, a) => s + (a.mind.trait === 'corajosa' ? 2 : 1), 0) * (w.sp.big ? 1.6 : 1);
+    b.hp -= bite * d * 0.5;
+    if (Math.random() < d * 2) b.step++; // se debate
+    for (const a of f) if (!a.mind.emote && Math.random() < d) emote(a, '!', 1.2);
+    if (Math.random() < d / 2) rally(w, guardsFor(w));
+    if (b.hp <= 0) {
+      const hero = f.find((a) => a.mind.trait === 'corajosa') ?? f[0];
+      log(w, hero ? `Expulsaram o besouro! A ${hero.mind.name} mordeu a perna dele e ele saiu correndo.` : 'O besouro desistiu e foi embora.');
+      react(w, 'expulsou'); b.state = 'foge'; b.dir = b.dir > 0 ? -1 : 1; w.fx.chime++;
+    } else if (b.t > BUG_PATIENCE) {
+      let n = 0;
+      for (const r of w.rooms) while (n < 3 && r.type !== 'lixo' && r.items.some((x) => x !== 'lixo')) { r.items.splice(r.items.findIndex((x) => x !== 'lixo'), 1); n++; }
+      log(w, n ? `Pouca gente na porta: o besouro entrou, comeu ${n} ${n > 1 ? 'porções' : 'porção'} da despensa e foi embora.` : 'O besouro fuçou a entrada, não achou comida e foi embora.');
+      react(w, 'roubou'); b.state = 'foge'; b.dir = b.dir > 0 ? -1 : 1; w.fx.thump++;
+    }
+    return;
+  }
+  move(9);
+  if (b.x < -10 || b.x > W + 10) w.bug = null;
+}
+
+/** banquete: chove comida da espécie, uns pedaços espalhados pela superfície */
+export function startBanquet(w: World) {
+  const n = 3 + ((Math.random() * 2) | 0);
+  for (let k = 0; k < n; k++) {
+    const t = w.sp.nat[k % w.sp.nat.length];
+    dropTreat(w, t, t === 'folha' && k === 0);
+    w.falls[w.falls.length - 1].y = -4 - k * 14; // vão caindo um atrás do outro
+  }
+  log(w, `Banquete! Caíram ${n} pedaços de comida perto do formigueiro. Todo mundo pra fora!`);
+  react(w, 'banquete'); wake(w);
 }
 
 function stepStorm(w: World, d: number) {
@@ -78,4 +141,5 @@ export function nature(w: World, d: number) {
   stepStorm(w, d);
   stepFalls(w, d);
   stepWorm(w, d);
+  stepBug(w, d);
 }

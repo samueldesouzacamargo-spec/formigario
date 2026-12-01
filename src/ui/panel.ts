@@ -1,7 +1,7 @@
 // Abas Fundo · Espécie · Skins, com miniaturas desenhadas de verdade.
 import { W, SURF } from '../sim/world';
 import { BGS, CATS } from '../data/backgrounds';
-import { SPECIES, type SpeciesId } from '../data/species';
+import { SPECIES, unlocked, type SpeciesId } from '../data/species';
 import { TREATS } from '../data/treats';
 import { SKW, SKQ } from '../data/skins';
 import { drawBg } from '../render/backgrounds';
@@ -32,12 +32,13 @@ export function initPanel(app: App, pane: HTMLElement, tabs: NodeListOf<HTMLButt
       pane.querySelectorAll<HTMLButtonElement>('.chips button').forEach((b) => (b.onclick = () => { cat = b.dataset.c!; render(); }));
     } else if (tab === 'sp') {
       pane.className = 'card sp';
-      pane.innerHTML = `<p class="small" style="margin:0 0 10px">Trocar de espécie começa uma fazenda nova.</p><div class="grid">${Object.entries(SPECIES).map(([k, s]) => `<button class="opt" aria-pressed="${S.sp === k}" data-s="${k}"><canvas width="12" height="6"></canvas><div><b>${s.name}</b><span>${s.sub}</span><span>Petiscos: ${s.treats.map((t) => TREATS[t].name.toLowerCase()).join(', ')}</span></div></button>`).join('')}</div>`;
+      const open = (k: string) => S.sp === k || unlocked(k as SpeciesId, S.best);
+      pane.innerHTML = `<p class="small" style="margin:0 0 10px">Trocar de espécie começa uma fazenda nova. Espécies novas aparecem conforme sua colônia sobe de nível (seu recorde: nível ${S.best}).</p><div class="grid">${Object.entries(SPECIES).map(([k, s]) => `<button class="opt${open(k) ? '' : ' locked'}" aria-pressed="${S.sp === k}" aria-disabled="${!open(k)}" data-s="${k}"><canvas width="12" height="6"></canvas><div><b>${s.name}</b><span>${s.sub}</span><span>${open(k) ? `Petiscos: ${s.treats.map((t) => TREATS[t].name.toLowerCase()).join(', ')}` : `Libera quando alguma colônia chegar ao nível ${s.unlock}`}</span></div></button>`).join('')}</div>`;
       pane.querySelectorAll<HTMLButtonElement>('.opt').forEach((o) => {
         const id = o.dataset.s as SpeciesId, s = SPECIES[id];
-        paint(o.querySelector('canvas'), (c) => ant(c, 6, 3, 1, s.c, s.h, 0, 'big' in s));
+        paint(o.querySelector('canvas'), (c) => ant(c, 6, 3, 1, open(id) ? s.c : '#5a4a3c', open(id) ? s.h : '#3a2e24', 0, 'big' in s));
         o.onclick = async () => {
-          if (app.w.S.sp === id) return;
+          if (app.w.S.sp === id || !open(id)) return;
           if (!(await ask(`Trocar pra ${s.name} começa uma fazenda nova. A colônia atual será perdida.`, `Trocar pra ${s.name}`))) return;
           app.newFarm(id);
         };
