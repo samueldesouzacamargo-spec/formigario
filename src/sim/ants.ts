@@ -124,19 +124,28 @@ function plug(w: World, a: Ant) {
  * Quem já está indo não é chamado de novo. Devolve quantas foram chamadas.
  */
 export function rally(w: World, want: number) {
+  if (w.rain > 0) return 0; // na chuva ninguém sobe
   const going = w.ants.filter((a) => a.task === 'guard').length;
   const rank = (a: Ant) => (a.mind.trait === 'corajosa' ? 0 : a.mind.trait === 'medrosa' ? 3 : a.role === 'dig' ? 1 : 2);
   const pool = w.ants.filter((a) => a.task !== 'guard' && !a.mind.nap && a.mind.hold <= 0 && a.mind.trait !== 'medrosa').sort((a, b) => rank(a) - rank(b));
+  // ponto de encontro: o lado da entrada por onde o besouro chega (ou a própria entrada)
+  const meet = () => (w.bug ? (w.bug.state === 'vem' ? w.ex - 5 * w.bug.dir : w.bug.x) : w.ex);
+  const near = (x: number) => toSurface((c) => Math.abs(c - x) <= 2);
   let n = 0;
   for (const a of pool) {
     if (going + n >= want) break;
-    const r = nav(w, a.i, toSurface((x) => Math.abs(x - w.ex) <= 4));
+    const r = nav(w, a.i, near(meet()));
     if (!r) continue;
     if (a.target >= 0) { w.reserved.delete(a.target); a.target = -1; }
     if (a.carry === 'terra' || a.carry === 'lixo') a.carry = null;
     a.task = 'guard'; a.wait = 0; a.load = 0;
-    // fica de guarda enquanto o besouro estiver por perto
-    const watch = () => { a.wait = 1.5 + Math.random(); a.then = () => { if (w.bug && w.bug.state !== 'foge') watch(); else a.task = 'idle'; }; };
+    // fica de guarda enquanto o besouro estiver por perto, sempre encostada nele
+    const watch = () => {
+      if (!w.bug || w.bug.state === 'foge' || w.rain) { a.task = 'idle'; return; }
+      const x = meet();
+      if (Math.abs((a.i % W) - x) > 3) { const p = nav(w, a.i, near(x)); if (p) return go(a, p, watch); }
+      a.wait = 0.8 + Math.random() * 0.6; a.then = watch;
+    };
     go(a, r, watch);
     n++;
   }

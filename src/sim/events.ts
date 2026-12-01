@@ -40,6 +40,7 @@ const fighters = (w: World, x: number) => w.ants.filter((a) => { const ax = a.i 
 function stepBug(w: World, d: number) {
   const b = w.bug;
   if (!b) return;
+  if (w.rain > 0 && b.state !== 'foge') { b.state = 'foge'; b.dir = b.x < w.ex ? -1 : 1; log(w, 'A chuva espantou o besouro.'); }
   const move = (spd: number) => { b.mt += d * spd; while (b.mt >= 1) { b.mt--; b.x += b.dir; b.step++; } };
   if (b.state === 'vem') {
     move(5);
