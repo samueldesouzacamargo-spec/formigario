@@ -20,8 +20,8 @@ export const hash = (x: number, y: number) => {
 };
 
 export type Carry = TreatId | 'terra' | 'lixo';
-export type Task = 'idle' | 'dig' | 'forage' | 'nurse' | 'garden' | 'haul';
-export type Role = Exclude<Task, 'idle'>;
+export type Task = 'idle' | 'dig' | 'forage' | 'nurse' | 'garden' | 'haul' | 'guard';
+export type Role = Exclude<Task, 'idle' | 'guard'>;
 
 export interface Room {
   type: RoomType; cx: number; cy: number; rx: number; ry: number;
@@ -55,6 +55,8 @@ export interface Treat { type: TreatId; x: number; n: number; twig?: boolean }
 export interface Fall { type: TreatId; x: number; y: number; vy: number; n: number; twig: boolean }
 /** minhoca: só visual, atravessa a terra deixando um buraco que fecha depois */
 export interface Worm { x: number; y: number; y0: number; dir: 1 | -1; ph: number; mt: number; body: number[] }
+/** besouro invasor: vem andando pela superfície até a entrada; as formigas defendem ou ele rouba comida */
+export interface Bug { x: number; dir: 1 | -1; hp: number; mt: number; state: 'vem' | 'luta' | 'foge'; t: number; step: number }
 export interface Weights { dig: number; forage: number; nurse: number; garden: number; haul: number }
 
 /** O que é salvo. */
@@ -65,6 +67,7 @@ export interface Save {
   logs: [number, string][]; // [timestamp, texto], mais novo primeiro
   lastTreat: number;
   dayNight: boolean; // céu segue o relógio real
+  best: number; // maior nível já alcançado em qualquer fazenda (destrava espécies)
 }
 
 export interface World {
@@ -78,10 +81,11 @@ export interface World {
   ph: Float32Array; // feromônio por célula, evapora
   rain: number; // segundos de chuva restantes (simulados)
   wx: { storm: boolean; plug: number; flood: number; plugged: boolean; flooded: boolean }; // tempestade: entrada tampada 0–1, água lá dentro 0–1
-  falls: Fall[]; worm: Worm | null; holes: Map<number, number>; // célula → segundos até fechar
+  falls: Fall[]; worm: Worm | null; bug: Bug | null; holes: Map<number, number>; // célula → segundos até fechar
   lastFood: number;
   logN: number; // muda quando o diário muda
   life: Life;
+  fx: { dig: number; chime: number; thump: number }; // contadores pros sons (o áudio lê e zera)
 }
 /** Estado coletivo do comportamento: período do dia, humor, o que já foi dito. */
 export interface Life {
@@ -95,13 +99,14 @@ export interface Life {
   t: number; // acumulador de 1 s
   gt: number; // acumulador dos cumprimentos
   lastTreatT: number; // segundos simulados desde o último petisco que caiu
+  cheerT: number; // segundos desde a última vitória (besouro expulso, banquete)
 }
 
 export const SAVE_VERSION = 1;
 export function fresh(seed: number, o: Partial<Save> = {}): Save {
   return {
     v: SAVE_VERSION, seed, bg: o.bg ?? 'amanhecer', sp: o.sp ?? 'sauva', skW: o.skW ?? 'natural', skQ: o.skQ ?? 'natural', speed: o.speed ?? 1,
-    pros: 0, focus: 0, eggs: 0, trash: 0, prog: 0, dug: new Uint8Array(N), mound: new Array(W).fill(0), store: null, nAnts: 5, logs: [], lastTreat: 0, dayNight: o.dayNight ?? true,
+    pros: 0, focus: 0, eggs: 0, trash: 0, prog: 0, dug: new Uint8Array(N), mound: new Array(W).fill(0), store: null, nAnts: 5, logs: [], lastTreat: 0, dayNight: o.dayNight ?? true, best: o.best ?? 0,
   };
 }
 

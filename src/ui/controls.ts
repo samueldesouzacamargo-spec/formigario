@@ -17,7 +17,7 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const SPEEDS = [0.75, 1, 1.5, 2];
 const hhmm = (t: number) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
-export function initControls(app: App, opts: Opts, onOpts: (o: Opts) => void) {
+export function initControls(app: App, opts: Opts, onOpts: (o: Opts) => void, onVol: (v: number) => void) {
   // referências guardadas: os elementos podem ir pra janela destacada
   const el = { stats: $('#stats'), lvl: $('#lvl'), castes: $('#castes'), treats: $('#treats'), speed: $('#speed'), prio: $('#prio'), thought: $('#thought'), src: $('#brainsrc'), log: $('#log') };
   let logN = -1, brainKey = '';
@@ -95,11 +95,16 @@ export function initControls(app: App, opts: Opts, onOpts: (o: Opts) => void) {
   $('#plan').onclick = (e) => { app.showPlan = !app.showPlan; (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(app.showPlan)); app.w.dirty = true; };
 
   // opções
-  const key = $<HTMLInputElement>('#key'), model = $<HTMLInputElement>('#model');
+  const key = $<HTMLInputElement>('#key'), model = $<HTMLInputElement>('#model'), vol = $<HTMLInputElement>('#vol'), volv = $('#volv');
   key.value = opts.geminiKey; model.value = opts.model;
+  const showVol = () => (volv.textContent = +vol.value ? `${vol.value}%` : 'mudo');
+  vol.value = String(Math.round(opts.vol * 100)); showVol();
+  vol.oninput = () => { opts.vol = +vol.value / 100; showVol(); onVol(opts.vol); };
+  vol.onchange = () => saveOpts({ ...opts }); // o volume vale na hora, sem precisar de Salvar
   $<HTMLFormElement>('#opts').onsubmit = (e) => {
     e.preventDefault();
-    const o = { geminiKey: key.value.trim(), model: model.value.trim() || DEFAULT_MODEL };
+    const o = { ...opts, geminiKey: key.value.trim(), model: model.value.trim() || DEFAULT_MODEL };
+    Object.assign(opts, o);
     saveOpts(o); onOpts(o);
     tell(o.geminiKey ? 'Salvo. O Gemini assume o cérebro na próxima rodada.' : 'Salvo. Cérebro local.');
   };
