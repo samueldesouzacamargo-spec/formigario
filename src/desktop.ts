@@ -5,6 +5,13 @@ import type { App } from './ui/app';
 export const isDesktop = () => '__TAURI_INTERNALS__' in window;
 
 const PET = 'formigario-pet', TOPO = 'formigario-topo';
+/** larguras do vidro (lógicas); a altura segue a proporção */
+export const SIZES = { pequeno: 360, medio: 480, grande: 720 } as const;
+export type SizeId = keyof typeof SIZES;
+/** tamanho mais perto da largura atual, e o próximo da roda (pequeno → médio → grande → pequeno) */
+export const nearestSize = (w: number) => (Object.keys(SIZES) as SizeId[]).reduce((a, b) => (Math.abs(SIZES[b] - w) < Math.abs(SIZES[a] - w) ? b : a));
+export const nextSize = (id: SizeId): SizeId => (id === 'pequeno' ? 'medio' : id === 'medio' ? 'grande' : 'pequeno');
+const SIZE_NAME: Record<SizeId, string> = { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' };
 interface Bounds { x: number; y: number; w: number; h: number } // x/y físicos, w/h lógicos
 
 const read = <T>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
@@ -27,7 +34,8 @@ export async function initDesktop(app: App, flush: () => Promise<unknown>) {
   const glass = document.querySelector<HTMLElement>('.glass')!;
   const bar = document.createElement('div');
   bar.className = 'deskbar';
-  bar.innerHTML = `<button type="button" data-a="topo" title="Sempre por cima" aria-pressed="true">Fixar</button>`
+  bar.innerHTML = `<button type="button" data-a="tam" title="Tamanho do vidro: pequeno, médio ou grande">Tamanho</button>`
+    + `<button type="button" data-a="topo" title="Sempre por cima" aria-pressed="true">Fixar</button>`
     + `<button type="button" data-a="hide" title="Esconder na bandeja (o ícone da formiga perto do relógio traz de volta)">Esconder</button>`;
   const grip = document.createElement('div');
   grip.className = 'grip'; grip.title = 'Arraste pra mudar o tamanho';
@@ -117,6 +125,26 @@ export async function initDesktop(app: App, flush: () => Promise<unknown>) {
     const a = m.workArea, k = m.scaleFactor;
     await win.setPosition(new PhysicalPosition(a.position.x + a.size.width - Math.round((w + 24) * k), a.position.y + a.size.height - Math.round((h + 24) * k)));
   }
+
+  /* ---------- tamanho pronto: pequeno, médio, grande ---------- */
+  const tamBtn = bar.querySelector<HTMLButtonElement>('[data-a=tam]')!;
+  async function setPetSize(id: SizeId) {
+    const w = SIZES[id], h = Math.round((w - FRAME) / RATIO + FRAME);
+    const b = read<Bounds>(PET);
+    write(PET, { x: b?.x ?? 0, y: b?.y ?? 0, w, h }); // no modo painel, vale pra quando voltar a ser pet
+    tamBtn.textContent = SIZE_NAME[id];
+    if (!petMode) return;
+    const [pos, size, k] = await Promise.all([win.outerPosition(), win.innerSize(), win.scaleFactor()]);
+    fitting = true;
+    // cresce/encolhe mantendo o canto de baixo à direita no lugar (o pet mora no canto da tela)
+    await win.setSize(new LogicalSize(w, h)).catch(() => {});
+    await win.setPosition(new PhysicalPosition(pos.x + size.width - Math.round(w * k), pos.y + size.height - Math.round(h * k))).catch(() => {});
+    setTimeout(() => (fitting = false), 200);
+    remember();
+  }
+  tamBtn.onclick = () => setPetSize(nextSize(nearestSize(read<Bounds>(PET)?.w ?? 480)));
+  listen<string>('formigario://tamanho', (e) => { if (e.payload in SIZES) setPetSize(e.payload as SizeId); });
+  tamBtn.textContent = SIZE_NAME[nearestSize(read<Bounds>(PET)?.w ?? 480)];
 
   /* ---------- pet ⇄ painel ---------- */
   async function toPanel() {

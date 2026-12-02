@@ -24,6 +24,20 @@ function beetle(c: Ctx, x: number, y: number, f: number, step: number, kind: num
   R(c, x - 2 + s, y + 1, 1, 1, '#140c08'); R(c, x + 1 - s, y + 1, 1, 1, '#140c08');
 }
 
+/** besouro invasor: maior que as formigas, casco verde-escuro brilhante, chifre e patas */
+export function invader(c: Ctx, x: number, y: number, f: number, step: number, fight: boolean) {
+  const s = step % 2, j = fight && s ? 1 : 0; // na briga ele chacoalha
+  x += fight ? (step % 3) - 1 : 0;
+  R(c, x - 3, y - 3 - j, 7, 3, '#1f3a2c'); // casco
+  R(c, x - 2, y - 4 - j, 5, 1, '#2f5a43');
+  R(c, x - 1, y - 4 - j, 2, 1, '#6fbf8f'); // brilho
+  R(c, x, y - 3 - j, 1, 3, '#12241a'); // risca das asas
+  const hx = f > 0 ? x + 4 : x - 5;
+  R(c, hx, y - 2 - j, 2, 2, '#14241b'); // cabeça
+  R(c, f > 0 ? hx + 2 : hx - 1, y - 4 - j, 1, 2, '#0c1610'); // chifre
+  for (let k = 0; k < 3; k++) R(c, x - 2 + k * 2 + ((s + k) % 2), y, 1, 1, '#0c1610'); // patas
+}
+
 function butterfly(c: Ctx, x: number, y: number, open: boolean, col: string) {
   R(c, x, y, 1, 2, '#2a1d13');
   if (open) { R(c, x - 2, y - 1, 2, 2, col); R(c, x + 1, y - 1, 2, 2, col); R(c, x - 1, y + 1, 1, 1, col); R(c, x + 1, y + 1, 1, 1, col); }

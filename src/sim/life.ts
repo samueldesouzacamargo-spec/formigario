@@ -66,7 +66,7 @@ function shuffled(seed: number) {
 }
 
 export function freshLife(): Life {
-  return { clock: () => new Date(), phase: 'dia', dark: 0, mood: 0.3, said: [], thoughtT: 0, ctx: '', quipT: 40 + Math.random() * 40, t: 1, gt: 0, lastTreatT: 1e9 };
+  return { clock: () => new Date(), phase: 'dia', dark: 0, mood: 0.3, said: [], thoughtT: 0, ctx: '', quipT: 40 + Math.random() * 40, t: 1, gt: 0, lastTreatT: 1e9, cheerT: 1e9 };
 }
 
 export const traitOf = (a: Ant) => TRAITS[a.mind.trait];
@@ -117,6 +117,8 @@ function moodTarget(w: World, food: number) {
   if (w.rain > 0) m -= w.wx.storm ? 0.35 : 0.15;
   if (w.wx.flooded && w.rain > 0) m -= 0.3;
   if (w.life.lastTreatT < 90) m += 0.45;
+  if (w.life.cheerT < 120) m += 0.35;
+  if (w.bug && w.bug.state !== 'foge') m -= 0.25;
   if (w.S.trash > 4) m -= 0.2;
   if (w.life.phase === 'amanhecer') m += 0.1;
   return Math.max(-1, Math.min(1, m));
@@ -127,7 +129,7 @@ export const moodName = (m: number) => (m > 0.65 ? 'eufórica' : m > 0.3 ? 'anim
 /** um passo de vida: roda todo tick, o pesado só 1×/s */
 export function stepLife(w: World, d: number, food: number) {
   const L = w.life;
-  L.lastTreatT += d;
+  L.lastTreatT += d; L.cheerT += d;
   for (const a of w.ants) tickMind(w, a, d);
   tickMind(w, w.queen, d);
   if ((L.gt += d) >= 0.5) { L.gt = 0; greetings(w); }
@@ -188,7 +190,7 @@ function greetings(w: World) {
   }
 }
 
-export type Reaction = 'chuva' | 'tempestade' | 'chuva_passou' | 'petisco' | 'alagou' | 'tampou' | 'nasceu' | 'nivel' | 'fome';
+export type Reaction = 'chuva' | 'tempestade' | 'chuva_passou' | 'petisco' | 'alagou' | 'tampou' | 'nasceu' | 'nivel' | 'fome' | 'besouro' | 'expulsou' | 'roubou' | 'banquete';
 
 /** a colônia reage: balõezinhos, sustos, festa. `x` = coluna do acontecimento, quando houver */
 export function react(w: World, ev: Reaction, x = -1, who?: Ant) {
@@ -218,11 +220,16 @@ export function react(w: World, ev: Reaction, x = -1, who?: Ant) {
         break;
       case 'nivel': emote(a, Math.random() < 0.7 ? 'nota' : 'brilho', 4); a.mind.energy = Math.min(1, a.mind.energy + 0.2); break;
       case 'fome': if (Math.random() < 0.4) emote(a, 'reticencias', 3); break;
+      case 'besouro': if (t === 'corajosa') emote(a, 'brilho', 3); else if (t === 'medrosa' || ay < SURF + 8) emote(a, '!', 3); break;
+      case 'expulsou': emote(a, t === 'corajosa' ? 'brilho' : 'nota', 3.5); a.mind.energy = Math.min(1, a.mind.energy + 0.15); break;
+      case 'roubou': if (Math.random() < 0.6) emote(a, 'reticencias', 3); break;
+      case 'banquete': emote(a, t === 'gulosa' || Math.random() < 0.4 ? 'coracao' : '!', 3.5); break;
     }
   }
   if (ev === 'nivel') emote(w.queen, 'brilho', 5);
   if (ev === 'nasceu') emote(w.queen, 'coracao', 3);
   if (ev === 'petisco') L.lastTreatT = 0;
+  if (ev === 'expulsou' || ev === 'banquete') { L.cheerT = 0; emote(w.queen, 'coracao', 4); }
 }
 
 /** fofoca do diário: o que uma formiga específica anda aprontando */

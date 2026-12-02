@@ -20,6 +20,7 @@ import { initDetach, initMini } from './ui/mini';
 import type { App } from './ui/app';
 import { isDesktop, initDesktop } from './desktop';
 import type { SpeciesId } from './data/species';
+import { createSound } from './audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -40,10 +41,11 @@ const app: App = {
   save: () => { writeSave(app.w); writeReef(app.reef.S); },
   newFarm(sp?: SpeciesId) {
     const S = app.w.S;
-    app.w = newFarm({ bg: S.bg, skW: S.skW, skQ: S.skQ, speed: S.speed, dayNight: S.dayNight, sp: sp ?? S.sp });
+    app.w = newFarm({ bg: S.bg, skW: S.skW, skQ: S.skQ, speed: S.speed, dayNight: S.dayNight, best: S.best, sp: sp ?? S.sp });
     app.refresh(); app.save();
   },
   load(S: Save) {
+    S.best = Math.max(S.best, app.w.S.best); // importar um save não apaga o recorde
     app.w = createWorld(S);
     log(app.w, 'Save importado.');
     app.refresh(); app.save();
@@ -55,7 +57,8 @@ if (saved) log(app.w, 'Bem-vindo de volta. A colônia estava te esperando.');
 const renderer = createRenderer($<HTMLCanvasElement>('#cv'), $('#tags'));
 const reefRenderer = createReefRenderer($<HTMLCanvasElement>('#cv'));
 const renderPane = initPanel(app, $('#pane'), document.querySelectorAll('.tabs button'));
-const ctl = initControls(app, opts, (o) => setBrain(o));
+const sound = createSound(opts.vol);
+const ctl = initControls(app, opts, (o) => setBrain(o), (v) => sound.setVolume(v));
 document.querySelectorAll<HTMLButtonElement>('#habitat button').forEach((b) => (b.onclick = () => app.setHabitat(b.dataset.h as App['habitat'])));
 app.setHabitat(app.habitat);
 initMini($<HTMLButtonElement>('#mini'), $<HTMLButtonElement>('#wout'));
@@ -107,6 +110,7 @@ function start() {
       app.w.S.focus += real; app.reef.S.age += real;
       app.cool = Math.max(0, app.cool - dt);
       if (now - lastDraw >= (detached ? 1000 / 30 : 0) - 2) { lastDraw = now; if (app.habitat === 'reef') reefRenderer.frame(app.reef, dark, now); else renderer.frame(app.w, app.showPlan, now); } // 30 fps destacado
+      sound.update(app.habitat === 'ants' ? app.w : null, dt);
       if ((ui += dt) > 0.5) { ui = 0; ctl.stats(); tickClock(); }
       if ((sv += dt) > 5) { sv = 0; app.save(); }
       brainTick();

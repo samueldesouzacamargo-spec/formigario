@@ -2,7 +2,7 @@
 // mais um ícone na bandeja. O jogo inteiro é o mesmo da versão web (pasta src/).
 use std::time::Duration;
 use tauri::{
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Manager, WindowEvent, Wry,
 };
@@ -74,8 +74,12 @@ pub fn run() {
             let item_painel = MenuItem::with_id(h, "painel", "Abrir o painel", true, None::<&str>)?;
             let item_topo = CheckMenuItem::with_id(h, "topo", "Sempre por cima", true, true, None::<&str>)?;
             let item_sair = MenuItem::with_id(h, "sair", "Sair (salva a colônia)", true, None::<&str>)?;
+            let tam_p = MenuItem::with_id(h, "tam_pequeno", "Pequeno", true, None::<&str>)?;
+            let tam_m = MenuItem::with_id(h, "tam_medio", "Médio", true, None::<&str>)?;
+            let tam_g = MenuItem::with_id(h, "tam_grande", "Grande", true, None::<&str>)?;
+            let item_tam = Submenu::with_items(h, "Tamanho do vidro", true, &[&tam_p, &tam_m, &tam_g])?;
             let sep = PredefinedMenuItem::separator(h)?;
-            let menu = Menu::with_items(h, &[&item_mostrar, &item_painel, &item_topo, &sep, &item_sair])?;
+            let menu = Menu::with_items(h, &[&item_mostrar, &item_painel, &item_topo, &item_tam, &sep, &item_sair])?;
             app.manage(Topo(item_topo.clone()));
 
             let mut tray = TrayIconBuilder::with_id("bandeja")
@@ -95,6 +99,10 @@ pub fn run() {
                         let _ = app.emit("formigario://topo", on);
                     }
                     "sair" => pedir_saida(app),
+                    id if id.starts_with("tam_") => {
+                        mostrar(app);
+                        let _ = app.emit("formigario://tamanho", id.trim_start_matches("tam_").to_string());
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, e| {

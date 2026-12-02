@@ -2,6 +2,7 @@
 import { get, set } from 'idb-keyval';
 import { W, N, SAVE_VERSION, type Save, type World } from '../sim/world';
 import { SPECIES } from '../data/species';
+import { levelOf } from '../data/levels';
 import type { ReefSave } from '../aquarium/sim';
 
 const KEY = 'formigario', OPTS = 'formigario-opts';
@@ -26,6 +27,7 @@ function validate(o: Save): Save {
   o.store = Array.isArray(o.store) ? o.store : null;
   o.lastTreat = n(o.lastTreat) ? o.lastTreat : 0;
   o.dayNight = o.dayNight !== false;
+  o.best = Math.max(n(o.best) ? Math.min(10, Math.max(0, o.best | 0)) : 0, levelOf(o.pros)); // saves antigos: o nível atual vira o recorde
   for (const k of ['bg', 'skW', 'skQ'] as const) if (typeof o[k] !== 'string') o[k] = 'natural';
   return o;
 }
@@ -63,11 +65,13 @@ export async function loadReef(): Promise<ReefSave | null> {
 }
 export const writeReef = (S: ReefSave) => set(REEF, { ...S }).catch((e) => console.warn('falha ao salvar aquário', e));
 
-export interface Opts { geminiKey: string; model: string }
+export interface Opts { geminiKey: string; model: string; vol: number } // vol: 0 (mudo) a 1
+export const DEFAULT_VOL = 0.3; // baixinho: o pet fica ligado o dia todo
 export const DEFAULT_MODEL = 'gemini-flash-lite-latest'; // apelido: acompanha o Flash-Lite atual
 export async function loadOpts(): Promise<Opts> {
-  const o: Opts = { geminiKey: '', model: DEFAULT_MODEL, ...((await get(OPTS).catch(() => null)) ?? {}) };
+  const o: Opts = { geminiKey: '', model: DEFAULT_MODEL, vol: DEFAULT_VOL, ...((await get(OPTS).catch(() => null)) ?? {}) };
   if (o.model === 'gemini-2.5-flash-lite') o.model = DEFAULT_MODEL; // aposentado pra contas novas
+  o.vol = Number.isFinite(o.vol) ? Math.max(0, Math.min(1, o.vol)) : DEFAULT_VOL;
   return o;
 }
 export const saveOpts = (o: Opts) => set(OPTS, o);
