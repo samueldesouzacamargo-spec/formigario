@@ -162,3 +162,5 @@ body.desk:not(.widget) .pgrip{display:block;position:fixed;right:0;bottom:0;widt
 .opt.locked{opacity:.55;cursor:not-allowed}
 .opts input[type=range]{width:100%;accent-color:var(--acc)}
 .opts output{color:var(--mute);font-size:13px;margin-left:4px}
+
+.ach .opt{cursor:default}.ach .opt.locked{opacity:.55}.ach .opt b{margin-top:0}

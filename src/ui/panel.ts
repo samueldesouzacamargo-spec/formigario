@@ -8,6 +8,7 @@ import { drawBg } from '../render/backgrounds';
 import { ant, queen } from '../render/sprites';
 import type { App } from './app';
 import { ask } from './dialog';
+import { ACHIEVEMENTS } from '../data/achievements';
 
 const paint = (cnv: HTMLCanvasElement | null, draw: (c: CanvasRenderingContext2D) => void) => {
   const c = cnv!.getContext('2d')!; c.imageSmoothingEnabled = false; draw(c);
@@ -43,6 +44,10 @@ export function initPanel(app: App, pane: HTMLElement, tabs: NodeListOf<HTMLButt
           app.newFarm(id);
         };
       });
+    } else if (tab === 'ach') {
+      pane.className = 'card ach';
+      const got = ACHIEVEMENTS.filter((a) => S.ach[a.id]).length;
+      pane.innerHTML = `<p class="small" style="margin:0 0 10px">${got} de ${ACHIEVEMENTS.length} conquistas. Elas valem pra todas as suas fazendas.</p><div class="grid">${ACHIEVEMENTS.map((a) => `<div class="opt${S.ach[a.id] ? '' : ' locked'}"><div><b>${a.name}</b><span>${a.desc}</span><span>${S.ach[a.id] ? 'Aberta em ' + new Date(S.ach[a.id]).toLocaleDateString('pt-BR') : 'Ainda fechada'}</span></div></div>`).join('')}</div>`;
     } else {
       pane.className = 'card sk';
       pane.innerHTML = `<h3>Operária</h3><div class="grid two">${SKW.map((s) => `<button class="opt" aria-pressed="${S.skW === s.id}" data-w="${s.id}"><canvas width="12" height="6"></canvas><b>${s.name}</b></button>`).join('')}</div>

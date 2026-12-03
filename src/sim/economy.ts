@@ -9,6 +9,7 @@ import { stepLife, react, TRAITS } from './life';
 import { levelOf, antCap } from '../data/levels';
 import { SPECIES } from '../data/species';
 import { ROOMS } from '../data/rooms';
+import { checkAchievements } from '../data/achievements';
 
 const prosRate = (w: World) => 0.6 + w.ants.length * 0.04;
 
@@ -67,6 +68,7 @@ export function econ(w: World, d: number) {
   if ((w.tm.evap += d) > 1) { w.tm.evap = 0; evaporate(w.ph); }
   weather(w, d);
   nature(w, d);
+  if ((w.tm.ach += d) > 2) { w.tm.ach = 0; for (const a of checkAchievements(w)) { log(w, `Conquista: ${a.name}!`); w.fx.chime++; } }
   stepLife(w, d, food);
   if (w.brain.lock > 0) w.brain.lock -= d;
   if ((w.brain.t -= d) <= 0) { w.brain.t = 10; if (w.brain.lock <= 0) localThink(w); rebalance(w); }

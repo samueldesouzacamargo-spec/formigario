@@ -28,6 +28,9 @@ function validate(o: Save): Save {
   o.lastTreat = n(o.lastTreat) ? o.lastTreat : 0;
   o.dayNight = o.dayNight !== false;
   o.best = Math.max(n(o.best) ? Math.min(10, Math.max(0, o.best | 0)) : 0, levelOf(o.pros)); // saves antigos: o nível atual vira o recorde
+  o.ach = o.ach && typeof o.ach === 'object' ? Object.fromEntries(Object.entries(o.ach).filter(([k, v]) => typeof k === 'string' && n(v))) : {};
+  o.cnt = { bug: 0, banquet: 0, storm: 0, ...(o.cnt && typeof o.cnt === 'object' ? o.cnt : {}) };
+  for (const c of ['bug', 'banquet', 'storm'] as const) o.cnt[c] = n(o.cnt[c]) ? Math.max(0, o.cnt[c] | 0) : 0;
   for (const k of ['bg', 'skW', 'skQ'] as const) if (typeof o[k] !== 'string') o[k] = 'natural';
   return o;
 }
