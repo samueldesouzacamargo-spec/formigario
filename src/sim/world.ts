@@ -68,7 +68,10 @@ export interface Save {
   lastTreat: number;
   dayNight: boolean; // céu segue o relógio real
   best: number; // maior nível já alcançado em qualquer fazenda (destrava espécies)
+  ach: Record<string, number>; // conquistas: id → quando abriu (vale pra conta toda)
+  cnt: Counters; // contadores de vida inteira, usados pelas conquistas
 }
+export interface Counters { bug: number; banquet: number; storm: number }
 
 export interface World {
   S: Save; sp: Species;
@@ -77,7 +80,7 @@ export interface World {
   dirty: boolean; // terreno precisa redesenhar
   ants: Ant[]; queen: Ant; treats: Treat[]; reserved: Map<number, Ant>;
   brain: { w: Weights; t: number; lock: number; thought: string; source: 'local' | 'gemini'; foco: string; event: boolean };
-  tm: { eat: number; egg: number; fun: number; ev: number; evap: number };
+  tm: { eat: number; egg: number; fun: number; ev: number; evap: number; ach: number };
   ph: Float32Array; // feromônio por célula, evapora
   rain: number; // segundos de chuva restantes (simulados)
   wx: { storm: boolean; plug: number; flood: number; plugged: boolean; flooded: boolean }; // tempestade: entrada tampada 0–1, água lá dentro 0–1
@@ -106,7 +109,7 @@ export const SAVE_VERSION = 1;
 export function fresh(seed: number, o: Partial<Save> = {}): Save {
   return {
     v: SAVE_VERSION, seed, bg: o.bg ?? 'amanhecer', sp: o.sp ?? 'sauva', skW: o.skW ?? 'natural', skQ: o.skQ ?? 'natural', speed: o.speed ?? 1,
-    pros: 0, focus: 0, eggs: 0, trash: 0, prog: 0, dug: new Uint8Array(N), mound: new Array(W).fill(0), store: null, nAnts: 5, logs: [], lastTreat: 0, dayNight: o.dayNight ?? true, best: o.best ?? 0,
+    pros: 0, focus: 0, eggs: 0, trash: 0, prog: 0, dug: new Uint8Array(N), mound: new Array(W).fill(0), store: null, nAnts: 5, logs: [], lastTreat: 0, dayNight: o.dayNight ?? true, best: o.best ?? 0, ach: { ...o.ach }, cnt: { bug: 0, banquet: 0, storm: 0, ...o.cnt },
   };
 }
 
