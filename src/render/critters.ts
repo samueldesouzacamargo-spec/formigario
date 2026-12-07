@@ -1,7 +1,8 @@
 // Visitantes da superfície, só visuais e calculados pelo tempo (sem estado):
 // besouros andando, borboletas de dia, vaga-lumes à noite.
 import { R, type Ctx } from './px';
-import { W, SURF } from '../sim/world';
+import { W, SURF, type World } from '../sim/world';
+import { ant } from './sprites';
 import { darkness } from './sky';
 import type { Bg } from '../data/backgrounds';
 
@@ -78,5 +79,17 @@ export function drawCritters(c: Ctx, bg: Bg, mound: number[], dayNight: boolean,
       c.globalAlpha = glow; R(c, x, y, 1, 1, '#f4ffb0');
     }
     c.globalAlpha = 1;
+  }
+}
+
+/** marcha da correição: coluna de formigas vermelho-escuras em fila, a da frente com carga */
+export function marchColumn(c: Ctx, w: World, now: number) {
+  const m = w.march!;
+  for (let k = 0; k < m.len; k++) {
+    const x = m.x - m.dir * k * 2, ground = Math.max(0, Math.min(W - 1, x));
+    if (x < -2 || x >= W + 2) continue;
+    const y = SURF - 1 - w.S.mound[ground], wob = ((now / 120 + k) | 0) % 2;
+    ant(c, x, y, m.dir, w.sp.c, w.sp.h, m.step + k, false, null);
+    if (k % 5 === 2) R(c, x + m.dir, y - 2 - wob, 1, 1, '#d9c36a'); // levando um pedacinho de presa
   }
 }

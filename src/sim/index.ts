@@ -13,7 +13,7 @@ export function createWorld(S: Save): World {
     S, sp: speciesOf(S), plan: new Int8Array(N), roomId: new Int8Array(N), stone: new Uint8Array(N), want: new Uint8Array(N),
     rooms: [], ex: 0, wantLeft: 0, level: 0, dirty: true, ants: [], queen: null!, treats: [], reserved: new Map(),
     brain: { w: { dig: 1, forage: 1, nurse: 0.3, garden: 0.3, haul: 0 }, t: 0, lock: 0, thought: 'Acordando…', source: 'local', foco: 'proxima_camara', event: false },
-    tm: { eat: 0, egg: 0, fun: 0, ev: 0, evap: 0 }, ph: new Float32Array(N), rain: 0, wx: { storm: false, plug: 0, flood: 0, plugged: false, flooded: false }, falls: [], worm: null, bug: null, holes: new Map(), lastFood: 0, logN: 0, life: freshLife(), fx: { dig: 0, chime: 0, thump: 0 },
+    tm: { eat: 0, egg: 0, fun: 0, ev: 0, evap: 0 }, ph: new Float32Array(N), rain: 0, wx: { storm: false, plug: 0, flood: 0, plugged: false, flooded: false }, falls: [], worm: null, bug: null, march: null, holes: new Map(), lastFood: 0, logN: 0, life: freshLife(), fx: { dig: 0, chime: 0, thump: 0 },
   };
   genPlan(w);
   if (S.store) S.store.forEach((s, k) => { const r = w.rooms[k]; if (r) { r.items = s[0] || []; r.fung = s[1] || 0; } });
