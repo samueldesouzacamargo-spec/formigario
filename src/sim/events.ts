@@ -86,10 +86,10 @@ export function startBanquet(w: World) {
 }
 
 /** marcha da correição: uma coluna cruza a superfície e volta trazendo grilos pra despensa */
-export const MARCH_LEN = 14;
+export const MARCH_LEN = 18;
 export function startMarch(w: World) {
   const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
-  w.march = { x: dir > 0 ? -MARCH_LEN : W + MARCH_LEN, dir, mt: 0, step: 0, len: MARCH_LEN };
+  w.march = { x: dir > 0 ? -2 : W + 2, dir, mt: 0, step: 0, len: MARCH_LEN };
   log(w, 'A correição saiu em marcha! Uma coluna inteira cruza a superfície sem parar pra nada.');
   react(w, 'marcha'); wake(w);
 }
@@ -99,7 +99,7 @@ function stepMarch(w: World, d: number) {
   m.mt += d * 14;
   while (m.mt >= 1) { m.mt--; m.x += m.dir; m.step++; }
   if (w.rain > 0) { log(w, 'A chuva dispersou a marcha. A coluna voltou correndo pro ninho.'); w.march = null; return; }
-  if (m.x < -MARCH_LEN - 2 || m.x > W + MARCH_LEN + 2) {
+  if (m.x < -MARCH_LEN * 3 - 2 || m.x > W + MARCH_LEN * 3 + 2) {
     w.march = null;
     const fr = w.rooms.find((r) => r.type === 'comida' && active(r) && r.items.length < r.cells.length * 0.8);
     let n = 0;

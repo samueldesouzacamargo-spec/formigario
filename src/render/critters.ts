@@ -86,10 +86,10 @@ export function drawCritters(c: Ctx, bg: Bg, mound: number[], dayNight: boolean,
 export function marchColumn(c: Ctx, w: World, now: number) {
   const m = w.march!;
   for (let k = 0; k < m.len; k++) {
-    const x = m.x - m.dir * k * 2, ground = Math.max(0, Math.min(W - 1, x));
+    const x = m.x - m.dir * k * 3, ground = Math.max(0, Math.min(W - 1, x));
     if (x < -2 || x >= W + 2) continue;
     const y = SURF - 1 - w.S.mound[ground], wob = ((now / 120 + k) | 0) % 2;
     ant(c, x, y, m.dir, w.sp.c, w.sp.h, m.step + k, false, null);
-    if (k % 5 === 2) R(c, x + m.dir, y - 2 - wob, 1, 1, '#d9c36a'); // levando um pedacinho de presa
+    if (k % 4 === 1) R(c, x + m.dir, y - 2 - wob, 1, 1, '#d9c36a'); // levando um pedacinho de presa
   }
 }
