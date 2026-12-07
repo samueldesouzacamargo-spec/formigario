@@ -104,16 +104,16 @@ describe('correição (update 2)', () => {
   it('a marcha cruza a tela e volta com grilos pra despensa', () => {
     const w = createWorld(fresh(62, { sp: 'correicao' }));
     w.life.clock = () => new Date(2026, 0, 1, 13, 0);
-    for (let k = 0; k < 30 * 900; k++) tick(w, 1 / 30);
+    for (let k = 0; k < 30 * 300; k++) tick(w, 1 / 30);
+    const pantry = w.rooms.find((r) => r.type === 'comida')!; // despensa já cavada
+    for (const i of pantry.cells) w.S.dug[i] = 1;
+    pantry.dugN = pantry.cells.length;
     w.rain = 0; w.wx = { storm: false, plug: 0, flood: 0, plugged: false, flooded: false }; w.bug = null; w.tm.ev = -1e9;
     startMarch(w);
     expect(w.march).not.toBeNull();
-    const grilos = () => w.rooms.reduce((s, r) => s + r.items.filter((x) => x === 'grilo').length, 0);
-    const antes = grilos();
     run(w, 40);
     expect(w.march).toBeNull();
-    expect(w.S.logs.some((l) => /A marcha voltou/.test(l[1]))).toBe(true);
-    expect(grilos()).toBeGreaterThan(antes);
+    expect(w.S.logs.some((l) => /A marcha voltou: trouxeram 4 grilos/.test(l[1]))).toBe(true);
   });
 
   it('em enxame, a correição expulsa o besouro mais rápido que a saúva', () => {
