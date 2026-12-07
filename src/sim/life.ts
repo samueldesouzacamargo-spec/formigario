@@ -29,6 +29,7 @@ const MIX: Record<SpeciesId, Partial<Record<Trait, number>>> = {
   lavape: { curiosa: 3, corajosa: 2.5 },
   pote: { gulosa: 3.5, sociavel: 3 },
   bala: { corajosa: 4, medrosa: 0.5 },
+  correicao: { trabalhadora: 3, sociavel: 2.5, corajosa: 1.5 },
 };
 const BASE: Record<Trait, number> = { trabalhadora: 3, curiosa: 2, sociavel: 2, preguicosa: 1.8, gulosa: 1.5, medrosa: 1.5, corajosa: 1.5 };
 
@@ -190,7 +191,7 @@ function greetings(w: World) {
   }
 }
 
-export type Reaction = 'chuva' | 'tempestade' | 'chuva_passou' | 'petisco' | 'alagou' | 'tampou' | 'nasceu' | 'nivel' | 'fome' | 'besouro' | 'expulsou' | 'roubou' | 'banquete';
+export type Reaction = 'chuva' | 'tempestade' | 'chuva_passou' | 'petisco' | 'alagou' | 'tampou' | 'nasceu' | 'nivel' | 'fome' | 'besouro' | 'expulsou' | 'roubou' | 'banquete' | 'marcha';
 
 /** a colônia reage: balõezinhos, sustos, festa. `x` = coluna do acontecimento, quando houver */
 export function react(w: World, ev: Reaction, x = -1, who?: Ant) {
@@ -223,6 +224,7 @@ export function react(w: World, ev: Reaction, x = -1, who?: Ant) {
       case 'besouro': if (t === 'corajosa') emote(a, 'brilho', 3); else if (t === 'medrosa' || ay < SURF + 8) emote(a, '!', 3); break;
       case 'expulsou': emote(a, t === 'corajosa' ? 'brilho' : 'nota', 3.5); a.mind.energy = Math.min(1, a.mind.energy + 0.15); break;
       case 'roubou': if (Math.random() < 0.6) emote(a, 'reticencias', 3); break;
+      case 'marcha': emote(a, t === 'curiosa' || t === 'sociavel' ? 'nota' : '!', 3); break;
       case 'banquete': emote(a, t === 'gulosa' || Math.random() < 0.4 ? 'coracao' : '!', 3.5); break;
     }
   }

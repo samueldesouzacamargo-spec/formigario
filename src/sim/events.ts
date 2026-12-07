@@ -1,6 +1,6 @@
 // Coisas que acontecem sozinhas: chuva fraca/tempestade (tampar a entrada ou alagar),
 // folhas e galhos caindo, minhoca atravessando a terra, besouro invasor e banquete.
-import { W, H, SURF, log, type World } from './world';
+import { W, H, SURF, log, active, type World } from './world';
 import { takeCover, dropTreat, rally } from './ants';
 import { react, emote } from './life';
 
@@ -52,7 +52,7 @@ function stepBug(w: World, d: number) {
     b.t += d;
     const f = fighters(w, b.x);
     // cada formiga morde; a corajosa morde dobrado e a bala é gigante
-    const bite = f.reduce((s, a) => s + (a.mind.trait === 'corajosa' ? 2 : 1), 0) * (w.sp.big ? 1.6 : 1);
+    const bite = f.reduce((s, a) => s + (a.mind.trait === 'corajosa' ? 2 : 1), 0) * (w.sp.big ? 1.6 : 1) * (w.sp.swarm ? 1.8 : 1);
     b.hp -= bite * d * 0.5;
     if (Math.random() < d * 2) b.step++; // se debate
     for (const a of f) if (!a.mind.emote && Math.random() < d) emote(a, '!', 1.2);
@@ -83,6 +83,30 @@ export function startBanquet(w: World) {
   }
   log(w, `Banquete! Caíram ${n} pedaços de comida perto do formigueiro. Todo mundo pra fora!`);
   react(w, 'banquete'); wake(w);
+}
+
+/** marcha da correição: uma coluna cruza a superfície e volta trazendo grilos pra despensa */
+export const MARCH_LEN = 18;
+export function startMarch(w: World) {
+  const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+  w.march = { x: dir > 0 ? -2 : W + 2, dir, mt: 0, step: 0, len: MARCH_LEN };
+  log(w, 'A correição saiu em marcha! Uma coluna inteira cruza a superfície sem parar pra nada.');
+  react(w, 'marcha'); wake(w);
+}
+function stepMarch(w: World, d: number) {
+  const m = w.march;
+  if (!m) return;
+  m.mt += d * 14;
+  while (m.mt >= 1) { m.mt--; m.x += m.dir; m.step++; }
+  if (w.rain > 0) { log(w, 'A chuva dispersou a marcha. A coluna voltou correndo pro ninho.'); w.march = null; return; }
+  if (m.x < -MARCH_LEN * 3 - 2 || m.x > W + MARCH_LEN * 3 + 2) {
+    w.march = null;
+    const fr = w.rooms.find((r) => r.type === 'comida' && active(r) && r.items.length < r.cells.length * 0.8);
+    let n = 0;
+    if (fr) for (; n < 4; n++) fr.items.push('grilo');
+    log(w, n ? `A marcha voltou: trouxeram ${n} grilos pra despensa.` : 'A marcha voltou, mas não achou onde guardar a comida.');
+    w.fx.chime++;
+  }
 }
 
 function stepStorm(w: World, d: number) {
@@ -143,4 +167,5 @@ export function nature(w: World, d: number) {
   stepFalls(w, d);
   stepWorm(w, d);
   stepBug(w, d);
+  stepMarch(w, d);
 }
