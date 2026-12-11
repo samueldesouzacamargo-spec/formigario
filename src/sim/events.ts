@@ -7,6 +7,7 @@ import { react, emote } from './life';
 const wake = (w: World) => { w.brain.t = 0; w.brain.lock = 0; w.brain.event = true; };
 
 export function startRain(w: World, storm: boolean) {
+  if (storm) w.S.cnt.storm++;
   w.rain = storm ? 90 + Math.random() * 120 : 50 + Math.random() * 90;
   w.wx.storm = storm; w.wx.plugged = false; w.wx.flooded = false;
   log(w, storm ? 'Tempestade chegando! As construtoras correm pra tampar a entrada com terra.' : 'Começou a chover fraquinho. Todo mundo pra dentro do formigueiro.');
@@ -60,7 +61,7 @@ function stepBug(w: World, d: number) {
     if (b.hp <= 0) {
       const hero = f.find((a) => a.mind.trait === 'corajosa') ?? f[0];
       log(w, hero ? `Expulsaram o besouro! A ${hero.mind.name} mordeu a perna dele e ele saiu correndo.` : 'O besouro desistiu e foi embora.');
-      react(w, 'expulsou'); b.state = 'foge'; b.dir = b.dir > 0 ? -1 : 1; w.fx.chime++;
+      w.S.cnt.bug++; react(w, 'expulsou'); b.state = 'foge'; b.dir = b.dir > 0 ? -1 : 1; w.fx.chime++;
     } else if (b.t > BUG_PATIENCE) {
       let n = 0;
       for (const r of w.rooms) while (n < 3 && r.type !== 'lixo' && r.items.some((x) => x !== 'lixo')) { r.items.splice(r.items.findIndex((x) => x !== 'lixo'), 1); n++; }
@@ -75,6 +76,7 @@ function stepBug(w: World, d: number) {
 
 /** banquete: chove comida da espécie, uns pedaços espalhados pela superfície */
 export function startBanquet(w: World) {
+  w.S.cnt.banquet++;
   const n = 3 + ((Math.random() * 2) | 0);
   for (let k = 0; k < n; k++) {
     const t = w.sp.nat[k % w.sp.nat.length];

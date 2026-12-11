@@ -41,11 +41,13 @@ const app: App = {
   save: () => { writeSave(app.w); writeReef(app.reef.S); },
   newFarm(sp?: SpeciesId) {
     const S = app.w.S;
-    app.w = newFarm({ bg: S.bg, skW: S.skW, skQ: S.skQ, speed: S.speed, dayNight: S.dayNight, best: S.best, sp: sp ?? S.sp });
+    app.w = newFarm({ bg: S.bg, skW: S.skW, skQ: S.skQ, speed: S.speed, dayNight: S.dayNight, best: S.best, ach: S.ach, cnt: S.cnt, sp: sp ?? S.sp });
     app.refresh(); app.save();
   },
   load(S: Save) {
     S.best = Math.max(S.best, app.w.S.best); // importar um save não apaga o recorde
+    S.ach = { ...app.w.S.ach, ...S.ach }; // nem as conquistas
+    for (const c of ['bug', 'banquet', 'storm'] as const) S.cnt[c] = Math.max(S.cnt[c], app.w.S.cnt[c]);
     app.w = createWorld(S);
     log(app.w, 'Save importado.');
     app.refresh(); app.save();
