@@ -3,7 +3,7 @@ import { W, totalFood, roomOf, calcWant, log, type World } from './world';
 import { spawn, birthCell, digCell, dropTreat } from './ants';
 import { walkable } from './path';
 import { localThink } from './brain/local';
-import { startRain, startWorm, startBug, startBanquet, nature } from './events';
+import { startRain, startWorm, startBug, startBanquet, startMarch, nature } from './events';
 import { rebalance } from './roles';
 import { stepLife, react, TRAITS } from './life';
 import { levelOf, antCap } from '../data/levels';
@@ -101,6 +101,7 @@ export function weather(w: World, d: number) {
   } else if (r < 0.32 && !w.worm) startWorm(w);
   else if (r < 0.40 && !w.rain && !w.bug && w.level >= 1 && w.ants.length >= 4) startBug(w);
   else if (r < 0.44 && !w.rain && w.level >= 2 && w.treats.length + w.falls.length < 2) startBanquet(w);
+  else if (r < 0.52 && w.sp.swarm && !w.rain && !w.march && w.ants.length >= 6) startMarch(w);
 }
 
 export const fmtDur = (s: number) => {

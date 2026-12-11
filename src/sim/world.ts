@@ -57,6 +57,8 @@ export interface Fall { type: TreatId; x: number; y: number; vy: number; n: numb
 export interface Worm { x: number; y: number; y0: number; dir: 1 | -1; ph: number; mt: number; body: number[] }
 /** besouro invasor: vem andando pela superfície até a entrada; as formigas defendem ou ele rouba comida */
 export interface Bug { x: number; dir: 1 | -1; hp: number; mt: number; state: 'vem' | 'luta' | 'foge'; t: number; step: number }
+/** marcha da correição: coluna de formigas cruzando a superfície; ao fim, traz comida pra despensa */
+export interface March { x: number; dir: 1 | -1; mt: number; step: number; len: number }
 export interface Weights { dig: number; forage: number; nurse: number; garden: number; haul: number }
 
 /** O que é salvo. */
@@ -84,7 +86,7 @@ export interface World {
   ph: Float32Array; // feromônio por célula, evapora
   rain: number; // segundos de chuva restantes (simulados)
   wx: { storm: boolean; plug: number; flood: number; plugged: boolean; flooded: boolean }; // tempestade: entrada tampada 0–1, água lá dentro 0–1
-  falls: Fall[]; worm: Worm | null; bug: Bug | null; holes: Map<number, number>; // célula → segundos até fechar
+  falls: Fall[]; worm: Worm | null; bug: Bug | null; march: March | null; holes: Map<number, number>; // célula → segundos até fechar
   lastFood: number;
   logN: number; // muda quando o diário muda
   life: Life;
