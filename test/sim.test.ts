@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { W, N, SURF, fresh } from '../src/sim/world';
 import { createWorld, tick } from '../src/sim/index';
 import { bfs } from '../src/sim/path';
@@ -194,8 +194,12 @@ describe('funções das operárias', () => {
   });
 
   it('cada função segue no próprio serviço, sem todo mundo virar a mesma coisa', () => {
+    // sorteio fixo: a sim usa Math.random e, sem isso, o teste falhava de vez em quando
+    let sd = 12345;
+    const rnd = vi.spyOn(Math, 'random').mockImplementation(() => { sd = (sd + 0x6d2b79f5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; });
     const w = grown();
     for (let k = 0; k < 30 * 120; k++) tick(w, 1 / 30);
+    rnd.mockRestore();
     const busy = new Set(w.ants.map((a) => a.task).filter((t) => t !== 'idle'));
     expect(busy.size).toBeGreaterThanOrEqual(2);
     const p = roleProgress(w);
