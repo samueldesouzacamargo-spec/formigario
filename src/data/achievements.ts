@@ -19,6 +19,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'coruja', name: 'Coruja', desc: 'Ver a colônia de noite, com o app aberto.', test: (w) => w.S.dayNight && (w.life.phase === 'noite' || w.life.phase === 'madrugada') },
   { id: 'hora', name: 'Companhia', desc: '1 hora de foco com a colônia aberta.', test: (w) => w.S.focus >= 3600 },
   { id: 'dez-horas', name: 'Colega de trabalho', desc: '10 horas de foco com a colônia aberta.', test: (w) => w.S.focus >= 36000 },
+  { id: 'noite-feliz', name: 'Noite feliz', desc: 'Ver o trenó passar numa noite de Natal.', test: (w) => w.S.cnt.natal >= 1 },
   { id: 'colecao', name: 'Colecionadora', desc: 'Liberar todas as espécies.', test: (w) => w.S.best >= topUnlock },
 ];
 

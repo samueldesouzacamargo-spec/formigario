@@ -48,17 +48,20 @@ export interface Mind {
   greetT: number; // espera até poder cumprimentar de novo
   nap: boolean;
   born: number; // segundos simulados de vida
+  boost?: number; // segundos de gás extra (panetone): anda 15% mais rápido
 }
 export type Phase = 'madrugada' | 'amanhecer' | 'dia' | 'entardecer' | 'noite';
 export interface Treat { type: TreatId; x: number; n: number; twig?: boolean }
 /** algo caindo do céu (folha, galho, petisco) até tocar o chão */
-export interface Fall { type: TreatId; x: number; y: number; vy: number; n: number; twig: boolean }
+export interface Fall { type: TreatId; x: number; y: number; vy: number; n: number; twig: boolean; gift?: boolean } // gift = embrulhado (trenó)
 /** minhoca: só visual, atravessa a terra deixando um buraco que fecha depois */
 export interface Worm { x: number; y: number; y0: number; dir: 1 | -1; ph: number; mt: number; body: number[] }
 /** besouro invasor: vem andando pela superfície até a entrada; as formigas defendem ou ele rouba comida */
 export interface Bug { x: number; dir: 1 | -1; hp: number; mt: number; state: 'vem' | 'luta' | 'foge'; t: number; step: number }
 /** marcha da correição: coluna de formigas cruzando a superfície; ao fim, traz comida pra despensa */
 export interface March { x: number; dir: 1 | -1; mt: number; step: number; len: number }
+/** trenó da noite de Natal: cruza o céu e solta panetones */
+export interface Sleigh { x: number; dir: 1 | -1; drops: number; t: number }
 export interface Weights { dig: number; forage: number; nurse: number; garden: number; haul: number }
 
 /** O que é salvo. */
@@ -72,8 +75,9 @@ export interface Save {
   best: number; // maior nível já alcançado em qualquer fazenda (destrava espécies)
   ach: Record<string, number>; // conquistas: id → quando abriu (vale pra conta toda)
   cnt: Counters; // contadores de vida inteira, usados pelas conquistas
+  natal?: boolean; // false = desliga o clima de Natal (de 1/12 a 6/1 ele liga sozinho)
 }
-export interface Counters { bug: number; banquet: number; storm: number }
+export interface Counters { bug: number; banquet: number; storm: number; natal: number }
 
 export interface World {
   S: Save; sp: Species;
@@ -86,7 +90,7 @@ export interface World {
   ph: Float32Array; // feromônio por célula, evapora
   rain: number; // segundos de chuva restantes (simulados)
   wx: { storm: boolean; plug: number; flood: number; plugged: boolean; flooded: boolean }; // tempestade: entrada tampada 0–1, água lá dentro 0–1
-  falls: Fall[]; worm: Worm | null; bug: Bug | null; march: March | null; holes: Map<number, number>; // célula → segundos até fechar
+  falls: Fall[]; worm: Worm | null; bug: Bug | null; march: March | null; sleigh: Sleigh | null; holes: Map<number, number>; // célula → segundos até fechar
   lastFood: number;
   logN: number; // muda quando o diário muda
   life: Life;
@@ -111,7 +115,7 @@ export const SAVE_VERSION = 1;
 export function fresh(seed: number, o: Partial<Save> = {}): Save {
   return {
     v: SAVE_VERSION, seed, bg: o.bg ?? 'amanhecer', sp: o.sp ?? 'sauva', skW: o.skW ?? 'natural', skQ: o.skQ ?? 'natural', speed: o.speed ?? 1,
-    pros: 0, focus: 0, eggs: 0, trash: 0, prog: 0, dug: new Uint8Array(N), mound: new Array(W).fill(0), store: null, nAnts: 5, logs: [], lastTreat: 0, dayNight: o.dayNight ?? true, best: o.best ?? 0, ach: { ...o.ach }, cnt: { bug: 0, banquet: 0, storm: 0, ...o.cnt },
+    pros: 0, focus: 0, eggs: 0, trash: 0, prog: 0, dug: new Uint8Array(N), mound: new Array(W).fill(0), store: null, nAnts: 5, logs: [], lastTreat: 0, dayNight: o.dayNight ?? true, best: o.best ?? 0, ach: { ...o.ach }, cnt: { bug: 0, banquet: 0, storm: 0, natal: 0, ...o.cnt }, ...(o.natal === false ? { natal: false } : {}),
   };
 }
 

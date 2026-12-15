@@ -191,7 +191,7 @@ function greetings(w: World) {
   }
 }
 
-export type Reaction = 'chuva' | 'tempestade' | 'chuva_passou' | 'petisco' | 'alagou' | 'tampou' | 'nasceu' | 'nivel' | 'fome' | 'besouro' | 'expulsou' | 'roubou' | 'banquete' | 'marcha';
+export type Reaction = 'chuva' | 'tempestade' | 'chuva_passou' | 'petisco' | 'alagou' | 'tampou' | 'nasceu' | 'nivel' | 'fome' | 'besouro' | 'expulsou' | 'roubou' | 'banquete' | 'marcha' | 'natal';
 
 /** a colônia reage: balõezinhos, sustos, festa. `x` = coluna do acontecimento, quando houver */
 export function react(w: World, ev: Reaction, x = -1, who?: Ant) {
@@ -226,6 +226,7 @@ export function react(w: World, ev: Reaction, x = -1, who?: Ant) {
       case 'roubou': if (Math.random() < 0.6) emote(a, 'reticencias', 3); break;
       case 'marcha': emote(a, t === 'curiosa' || t === 'sociavel' ? 'nota' : '!', 3); break;
       case 'banquete': emote(a, t === 'gulosa' || Math.random() < 0.4 ? 'coracao' : '!', 3.5); break;
+      case 'natal': emote(a, t === 'curiosa' || t === 'sociavel' ? 'brilho' : Math.random() < 0.5 ? 'nota' : '?', 3.5); break;
     }
   }
   if (ev === 'nivel') emote(w.queen, 'brilho', 5);

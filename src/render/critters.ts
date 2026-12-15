@@ -3,40 +3,23 @@
 import { R, type Ctx } from './px';
 import { W, SURF, type World } from '../sim/world';
 import { ant } from './sprites';
+import { beetleSprite, drawSpr, lift } from './antart';
+import type { SpeciesId } from '../data/species';
+import { natalOn } from '../sim/natal';
 import { darkness } from './sky';
 import type { Bg } from '../data/backgrounds';
 
 const BEETLE_PERIOD = 80, BEETLE_WALK = 55; // a cada 80 s, um besouro atravessa em 55 s
 
 function beetle(c: Ctx, x: number, y: number, f: number, step: number, kind: number) {
-  const s = step % 2;
-  if (kind === 0) {
-    // joaninha: casco vermelho com pintas
-    R(c, x - 2, y - 1, 4, 2, '#d8312f'); R(c, x - 1, y - 2, 2, 1, '#e8504a');
-    R(c, x - 1, y - 1, 1, 1, '#1a1010'); R(c, x + 1, y, 1, 1, '#1a1010');
-    R(c, f > 0 ? x + 2 : x - 3, y, 1, 1, '#1a1010');
-  } else {
-    // rola-bosta empurrando a bolinha
-    R(c, x - 2, y - 1, 4, 2, '#2b2320'); R(c, x - 1, y - 2, 2, 1, '#4a3d36');
-    R(c, f > 0 ? x + 2 : x - 3, y, 1, 1, '#2b2320');
-    const bx = f > 0 ? x + 3 : x - 6;
-    R(c, bx, y - 2, 3, 3, '#7a5534'); R(c, bx + 1, y - 2, 1, 1, '#9a7048');
-  }
-  R(c, x - 2 + s, y + 1, 1, 1, '#140c08'); R(c, x + 1 - s, y + 1, 1, 1, '#140c08');
+  const spr = beetleSprite(kind, step);
+  drawSpr(c, spr, x + 0.5, y + 1 - lift(spr), f);
 }
 
 /** besouro invasor: maior que as formigas, casco verde-escuro brilhante, chifre e patas */
 export function invader(c: Ctx, x: number, y: number, f: number, step: number, fight: boolean) {
-  const s = step % 2, j = fight && s ? 1 : 0; // na briga ele chacoalha
-  x += fight ? (step % 3) - 1 : 0;
-  R(c, x - 3, y - 3 - j, 7, 3, '#1f3a2c'); // casco
-  R(c, x - 2, y - 4 - j, 5, 1, '#2f5a43');
-  R(c, x - 1, y - 4 - j, 2, 1, '#6fbf8f'); // brilho
-  R(c, x, y - 3 - j, 1, 3, '#12241a'); // risca das asas
-  const hx = f > 0 ? x + 4 : x - 5;
-  R(c, hx, y - 2 - j, 2, 2, '#14241b'); // cabeça
-  R(c, f > 0 ? hx + 2 : hx - 1, y - 4 - j, 1, 2, '#0c1610'); // chifre
-  for (let k = 0; k < 3; k++) R(c, x - 2 + k * 2 + ((s + k) % 2), y, 1, 1, '#0c1610'); // patas
+  const spr = beetleSprite(2, step, fight);
+  drawSpr(c, spr, x + 0.5 + (fight ? ((step % 3) - 1) * 0.5 : 0), y + 1 - lift(spr), f);
 }
 
 function butterfly(c: Ctx, x: number, y: number, open: boolean, col: string) {
@@ -86,10 +69,9 @@ export function drawCritters(c: Ctx, bg: Bg, mound: number[], dayNight: boolean,
 export function marchColumn(c: Ctx, w: World, now: number) {
   const m = w.march!;
   for (let k = 0; k < m.len; k++) {
-    const x = m.x - m.dir * k * 3, ground = Math.max(0, Math.min(W - 1, x));
+    const x = m.x - m.dir * k * 5, ground = Math.max(0, Math.min(W - 1, x));
     if (x < -2 || x >= W + 2) continue;
-    const y = SURF - 1 - w.S.mound[ground], wob = ((now / 120 + k) | 0) % 2;
-    ant(c, x, y, m.dir, w.sp.c, w.sp.h, m.step + k, false, null);
-    if (k % 4 === 1) R(c, x + m.dir, y - 2 - wob, 1, 1, '#d9c36a'); // levando um pedacinho de presa
+    const y = SURF - 1 - w.S.mound[ground];
+    ant(c, x, y, m.dir, w.S.sp as SpeciesId, w.sp.c, w.sp.h, m.step + k, k % 4 === 1 ? 'grilo' : null, natalOn(w), 1, k % 5 === 2 ? 1 : 0); // soldados de cabeça clara no meio da coluna
   }
 }

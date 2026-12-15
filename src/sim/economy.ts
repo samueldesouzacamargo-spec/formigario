@@ -1,11 +1,12 @@
 // Comida, rainha, ovos, nascimento, prosperidade, níveis e o catch-up de aba oculta.
 import { W, totalFood, roomOf, calcWant, log, type World } from './world';
-import { spawn, birthCell, digCell, dropTreat } from './ants';
+import { spawn, birthCell, digCell, dropTreat, panetoneBoost } from './ants';
 import { walkable } from './path';
 import { localThink } from './brain/local';
-import { startRain, startWorm, startBug, startBanquet, startMarch, nature } from './events';
+import { startRain, startWorm, startBug, startBanquet, startMarch, startSleigh, nature } from './events';
+import { natalOn, isNatalDay } from './natal';
 import { rebalance } from './roles';
-import { stepLife, react, TRAITS } from './life';
+import { stepLife, react, TRAITS, isNight } from './life';
 import { levelOf, antCap } from '../data/levels';
 import { SPECIES } from '../data/species';
 import { ROOMS } from '../data/rooms';
@@ -18,7 +19,11 @@ function eat(w: World) {
   for (const r of w.rooms) {
     if (r.type === 'lixo') continue;
     while (need > 0 && r.fung > 0) { r.fung--; need--; w.S.trash += 0.5; }
-    while (need > 0 && r.type !== 'fungo' && r.items.length) { const it = r.items.pop(); need--; if (it === 'grilo') w.S.trash += 0.6; }
+    while (need > 0 && r.type !== 'fungo' && r.items.length) {
+      const it = r.items.pop(); need--;
+      if (it === 'grilo') w.S.trash += 0.6;
+      if (it === 'panetone') for (let k = 0; k < 2 && w.ants.length; k++) panetoneBoost(w.ants[(Math.random() * w.ants.length) | 0]); // ceia: 2 formigas ganham gás
+    }
   }
 }
 
@@ -102,6 +107,7 @@ export function weather(w: World, d: number) {
   else if (r < 0.40 && !w.rain && !w.bug && w.level >= 1 && w.ants.length >= 4) startBug(w);
   else if (r < 0.44 && !w.rain && w.level >= 2 && w.treats.length + w.falls.length < 2) startBanquet(w);
   else if (r < 0.52 && w.sp.swarm && !w.rain && !w.march && w.ants.length >= 6) startMarch(w);
+  else if (natalOn(w) && !w.rain && !w.sleigh && isNight(w) && w.treats.length + w.falls.length < 2 && r > 1 - (isNatalDay(w.life.clock()) ? 0.45 : 0.2)) startSleigh(w); // trenó: de noite na temporada; no dia 24 e 25 quase sempre
 }
 
 export const fmtDur = (s: number) => {

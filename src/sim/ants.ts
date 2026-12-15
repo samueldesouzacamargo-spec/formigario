@@ -87,6 +87,7 @@ function newTask(w: World, a: Ant) {
     go(a, nav(w, a.i, toSurface((x) => Math.abs(x - gx) <= 1)), () => {
       if (tr && tr.n > 0) {
         tr.n--; a.carry = tr.type;
+        if (tr.type === 'panetone') panetoneBoost(a);
         if (tr.n <= 0) w.treats.splice(w.treats.indexOf(tr), 1);
         deliver(w, a);
       } else {
@@ -285,6 +286,14 @@ function strongestTrail(w: World) {
   return best;
 }
 
+/** panetone dá um gás pequeno: +15% de velocidade por 40 s e um pouco de energia */
+export const PANETONE_BOOST = 1.15;
+export function panetoneBoost(a: Ant) {
+  a.mind.boost = 40;
+  a.mind.energy = Math.min(1, a.mind.energy + 0.1);
+  emote(a, 'brilho', 2);
+}
+
 /** petisco cai do céu e vira comida ao tocar o chão (ver stepFalls); sem log */
 export function dropTreat(w: World, type: TreatId, twig = false) {
   let x: number;
@@ -299,7 +308,7 @@ export function addTreat(w: World, type: TreatId) {
 }
 
 /** formiga carregando comida marca o caminho de volta */
-const FOOD = new Set(['folha', 'acucar', 'grilo']);
+const FOOD = new Set(['folha', 'acucar', 'grilo', 'panetone']);
 const deposit = (w: World, a: Ant) => { if (a.carry && FOOD.has(a.carry)) w.ph[a.i] = Math.min(12, w.ph[a.i] + 1); };
 
 function advance(a: Ant, d: number, rate: number, done: () => void, onStep?: () => void) {
@@ -316,6 +325,7 @@ function advance(a: Ant, d: number, rate: number, done: () => void, onStep?: () 
 
 export function stepAnts(w: World, d: number) {
   for (const a of w.ants) {
+    if (a.mind.boost && (a.mind.boost -= d) <= 0) a.mind.boost = 0;
     if (a.mind.hold > 0) { a.mind.hold -= d; continue; } // parada cumprimentando, sem perder a rota
     if (a.wait > 0) {
       a.wait -= d;
@@ -328,7 +338,7 @@ export function stepAnts(w: World, d: number) {
       continue;
     }
     if (!a.path) { newTask(w, a); continue; }
-    advance(a, d, a.spd, () => { const f = a.then; a.then = null; f ? f() : newTask(w, a); }, () => deposit(w, a));
+    advance(a, d, a.spd * (a.mind.boost ? PANETONE_BOOST : 1), () => { const f = a.then; a.then = null; f ? f() : newTask(w, a); }, () => deposit(w, a));
   }
 }
 
