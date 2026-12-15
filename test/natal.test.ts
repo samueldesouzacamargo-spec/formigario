@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { fresh } from '../src/sim/world';
 import { createWorld, tick } from '../src/sim/index';
-import { startSleigh } from '../src/sim/events';
+import { startSleigh, giftFor } from '../src/sim/events';
 import { inSeason, natalOn, isNatalDay } from '../src/sim/natal';
 import { checkAchievements } from '../src/data/achievements';
 import { exportJSON, importJSON } from '../src/store/save';
+import { SPECIES } from '../src/data/species';
 import { weather } from '../src/sim/economy';
 
 const at = (m: number, d: number, h = 21) => new Date(2026, m, d, h, 0);
@@ -35,11 +36,22 @@ describe('Natal no formigueiro', () => {
     startSleigh(w);
     expect(w.sleigh).not.toBeNull();
     let dropped = 0;
-    for (let k = 0; k < 30 * 60 && w.sleigh; k++) { tick(w, 1 / 30); dropped = Math.max(dropped, w.falls.filter((f) => f.type === 'panetone').length + w.treats.filter((t) => t.type === 'panetone').length); }
+    for (let k = 0; k < 30 * 60 && w.sleigh; k++) { tick(w, 1 / 30); dropped = Math.max(dropped, w.falls.filter((f) => f.gift).length + w.treats.length); }
     expect(w.sleigh).toBeNull();
     expect(dropped).toBeGreaterThanOrEqual(1);
     expect(w.S.cnt.natal).toBe(1);
     expect(checkAchievements(w).map((a) => a.id)).toContain('noite-feliz');
+  });
+
+  it('o presente do trenó depende da espécie', () => {
+    const kind = (sp: string) => giftFor({ sp: { nat: SPECIES[sp as keyof typeof SPECIES].nat } } as any);
+    expect(kind('sauva')).toBe('folha');
+    expect(kind('bala')).toBe('grilo');
+    expect(kind('correicao')).toBe('grilo');
+    expect(kind('pote')).toBe('acucar');
+    const w = mk(47, at(11, 24)); startSleigh(w);
+    for (let k = 0; k < 30 * 40; k++) { tick(w, 1 / 30); if (w.falls.some((f) => f.gift)) break; }
+    expect(w.falls.find((f) => f.gift)?.type).toBe('folha');
   });
 
   it('as formigas levam o panetone pra despensa', () => {

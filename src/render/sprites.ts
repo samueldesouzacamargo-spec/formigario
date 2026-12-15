@@ -81,7 +81,8 @@ function twig(c: Ctx, x: number, y: number, n: number, tilt: number) {
 }
 function falling(c: Ctx, f: Fall, now: number) {
   const t = now / 1000, x = Math.round(f.x + (f.type === 'folha' && !f.twig ? Math.sin(t * 2.6 + f.x) * 3 : 0)), y = Math.round(f.y), d = TREATS[f.type];
-  if (f.twig) twig(c, x, y, f.n, Math.sin(t * 4 + f.x) * 0.4);
+  if (f.gift) { R(c, x - 2, y - 2, 5, 4, '#d63a3a'); R(c, x, y - 2, 1, 4, '#ffd84a'); R(c, x - 2, y - 1, 5, 1, '#ffd84a'); R(c, x - 1, y - 3, 1, 1, '#ffd84a'); R(c, x + 1, y - 3, 1, 1, '#ffd84a'); if ((now / 200 | 0) % 2) R(c, x + 3, y - 3, 1, 1, '#fff'); }
+  else if (f.twig) twig(c, x, y, f.n, Math.sin(t * 4 + f.x) * 0.4);
   else if (f.type === 'folha') { const flip = (now / 260 | 0) % 2; R(c, x - 1, y, 3, 1, d.c); R(c, x - 1 + flip * 2, y - 1, 1, 1, d.d); R(c, x + 1 - flip * 2, y + 1, 1, 1, d.c); }
   else if (f.type === 'acucar') { R(c, x - 1, y - 1, 3, 3, d.c); R(c, x - 1, y + 1, 3, 1, d.d); }
   else if (f.type === 'panetone') { R(c, x - 2, y - 2, 4, 1, d.c); R(c, x - 3, y - 1, 6, 3, d.c); R(c, x - 3, y + 1, 6, 1, d.d); R(c, x - 1, y - 1, 1, 1, '#c0392b'); R(c, x + 1, y, 1, 1, '#2e7d25'); }
@@ -99,6 +100,13 @@ function drawSoilEvents(c: Ctx, w: World, now: number) {
     R(c, i % W, ((i / W) | 0) - wig * (k % 2), 1, 1, k === 0 ? '#f0a8a0' : k === 3 ? '#b9615f' : '#d98a85');
     if (k < m.body.length - 1) R(c, i % W, ((i / W) | 0) + 1 - wig * (k % 2), 1, 1, '#c27471');
   });
+  if (m && m.body.length && natalOn(w)) {
+    // minhoca-rena: gorro de Natal e nariz vermelho que pisca
+    const hx = m.body[0] % W, hy = (m.body[0] / W) | 0, d = m.dir, on = ((now / 300) | 0) % 2 === 0;
+    R(c, hx, hy - 1, 1, 1, '#e23b3b'); R(c, hx - d, hy - 1, 1, 1, '#c42a2a'); R(c, hx - 2 * d, hy - 2, 1, 1, '#fff');
+    if (on) { c.globalAlpha = 0.4; R(c, hx + d - 1, hy - 1, 3, 3, '#ff2a2a'); c.globalAlpha = 1; }
+    R(c, hx + d, hy, 1, 1, on ? '#ff2a2a' : '#7a1a1a');
+  }
   const { plug, flood } = w.wx;
   if (flood > 0.02) {
     // água empoça no fundo de cada galeria: célula aberta a até `depth` px de um chão

@@ -3,7 +3,7 @@
 import { W, H, SURF, log, active, type World } from './world';
 import { takeCover, dropTreat, rally } from './ants';
 import { react, emote } from './life';
-import { TREATS } from '../data/treats';
+import { TREATS, type TreatId } from '../data/treats';
 
 const wake = (w: World) => { w.brain.t = 0; w.brain.lock = 0; w.brain.event = true; };
 
@@ -112,7 +112,10 @@ function stepMarch(w: World, d: number) {
   }
 }
 
-/** noite de Natal: um trenó cruza o céu e solta panetones perto do formigueiro */
+/** presente do trenó pela espécie: folhas pra saúva, insetos (grilo) pras carnívoras e onívoras, açúcar pro pote-de-mel */
+export const giftFor = (w: World): TreatId => (w.sp.nat.includes('folha') ? 'folha' : w.sp.nat.includes('grilo') ? 'grilo' : w.sp.nat[0]);
+
+/** noite de Natal: um trenó cruza o céu e solta presentes (da espécie) perto do formigueiro */
 export const SLEIGH_SPEED = 11; // px/s
 export function startSleigh(w: World) {
   const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
@@ -129,8 +132,9 @@ function stepSleigh(w: World, d: number) {
   const prog = s.dir > 0 ? s.x / W : 1 - s.x / W;
   if (s.drops < 3 && prog > 0.2 + s.drops * 0.25 && s.x > 6 && s.x < W - 6) {
     s.drops++;
-    w.falls.push({ type: 'panetone', x: Math.round(s.x), y: 8, vy: 22, n: TREATS.panetone.n, twig: false });
-    if (s.drops === 1) log(w, 'O trenó deixou cair um panetone! Todo mundo pra fora!');
+    const g = giftFor(w);
+    w.falls.push({ type: g, x: Math.round(s.x), y: 8, vy: 20, n: TREATS[g].n, twig: false, gift: true });
+    if (s.drops === 1) log(w, `O Papai Noel deixou cair um presente com ${g === 'folha' ? 'folhas' : g === 'grilo' ? 'grilos' : 'açúcar'}! Todo mundo pra fora!`);
   }
   if (s.x < -20 || s.x > W + 20) {
     w.sleigh = null; w.S.cnt.natal++; w.fx.chime++;

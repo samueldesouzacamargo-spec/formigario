@@ -52,7 +52,7 @@ export interface Mind {
 export type Phase = 'madrugada' | 'amanhecer' | 'dia' | 'entardecer' | 'noite';
 export interface Treat { type: TreatId; x: number; n: number; twig?: boolean }
 /** algo caindo do céu (folha, galho, petisco) até tocar o chão */
-export interface Fall { type: TreatId; x: number; y: number; vy: number; n: number; twig: boolean }
+export interface Fall { type: TreatId; x: number; y: number; vy: number; n: number; twig: boolean; gift?: boolean } // gift = embrulhado (trenó)
 /** minhoca: só visual, atravessa a terra deixando um buraco que fecha depois */
 export interface Worm { x: number; y: number; y0: number; dir: 1 | -1; ph: number; mt: number; body: number[] }
 /** besouro invasor: vem andando pela superfície até a entrada; as formigas defendem ou ele rouba comida */
