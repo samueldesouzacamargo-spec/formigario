@@ -48,6 +48,7 @@ export interface Mind {
   greetT: number; // espera até poder cumprimentar de novo
   nap: boolean;
   born: number; // segundos simulados de vida
+  boost?: number; // segundos de gás extra (panetone): anda 15% mais rápido
 }
 export type Phase = 'madrugada' | 'amanhecer' | 'dia' | 'entardecer' | 'noite';
 export interface Treat { type: TreatId; x: number; n: number; twig?: boolean }

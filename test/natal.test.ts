@@ -6,6 +6,7 @@ import { inSeason, natalOn, isNatalDay } from '../src/sim/natal';
 import { checkAchievements } from '../src/data/achievements';
 import { exportJSON, importJSON } from '../src/store/save';
 import { SPECIES } from '../src/data/species';
+import { panetoneBoost, PANETONE_BOOST } from '../src/sim/ants';
 import { weather } from '../src/sim/economy';
 
 const at = (m: number, d: number, h = 21) => new Date(2026, m, d, h, 0);
@@ -64,6 +65,17 @@ describe('Natal no formigueiro', () => {
     for (let k = 0; k < 30 * 120; k++) { tick(w, 1 / 30); w.rain = 0; max = Math.max(max, stored()); } // 2 min: antes de comerem tudo
     expect(max).toBeGreaterThan(0);
     expect(w.treats[0]?.n ?? 0).toBeLessThan(14);
+  });
+
+  it('panetone dá um gás pequeno e passageiro', () => {
+    const w = mk(48, at(11, 20, 13));
+    const a = w.ants[0]; a.mind.energy = 0.5;
+    panetoneBoost(a);
+    expect(a.mind.boost).toBe(40);
+    expect(a.mind.energy).toBeCloseTo(0.6);
+    expect(PANETONE_BOOST).toBeLessThan(1.3); // pouco
+    run(w, 45);
+    expect(a.mind.boost).toBe(0);
   });
 
   it('no dia 24, de noite, o trenó aparece quase sempre', () => {

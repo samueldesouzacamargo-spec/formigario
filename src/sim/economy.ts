@@ -1,6 +1,6 @@
 // Comida, rainha, ovos, nascimento, prosperidade, níveis e o catch-up de aba oculta.
 import { W, totalFood, roomOf, calcWant, log, type World } from './world';
-import { spawn, birthCell, digCell, dropTreat } from './ants';
+import { spawn, birthCell, digCell, dropTreat, panetoneBoost } from './ants';
 import { walkable } from './path';
 import { localThink } from './brain/local';
 import { startRain, startWorm, startBug, startBanquet, startMarch, startSleigh, nature } from './events';
@@ -19,7 +19,11 @@ function eat(w: World) {
   for (const r of w.rooms) {
     if (r.type === 'lixo') continue;
     while (need > 0 && r.fung > 0) { r.fung--; need--; w.S.trash += 0.5; }
-    while (need > 0 && r.type !== 'fungo' && r.items.length) { const it = r.items.pop(); need--; if (it === 'grilo') w.S.trash += 0.6; }
+    while (need > 0 && r.type !== 'fungo' && r.items.length) {
+      const it = r.items.pop(); need--;
+      if (it === 'grilo') w.S.trash += 0.6;
+      if (it === 'panetone') for (let k = 0; k < 2 && w.ants.length; k++) panetoneBoost(w.ants[(Math.random() * w.ants.length) | 0]); // ceia: 2 formigas ganham gás
+    }
   }
 }
 
