@@ -6,13 +6,17 @@ import { TREATS } from '../data/treats';
 import { SKW, SKQ } from '../data/skins';
 import { drawBg } from '../render/backgrounds';
 import { ant, queen } from '../render/sprites';
+import { PX } from '../render/hires';
 import type { App } from './app';
 import { ask } from './dialog';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { inSeason } from '../sim/natal';
 
 const paint = (cnv: HTMLCanvasElement | null, draw: (c: CanvasRenderingContext2D) => void) => {
-  const c = cnv!.getContext('2d')!; c.imageSmoothingEnabled = false; draw(c);
+  const c = cnv!.getContext('2d')!;
+  if (cnv!.width <= 16 && !cnv!.dataset.hi) { cnv!.dataset.hi = '1'; cnv!.width *= PX; cnv!.height *= PX; } // miniatura de formiga: em alta resolução
+  if (cnv!.width !== W) c.setTransform(PX, 0, 0, PX, 0, 0);
+  c.imageSmoothingEnabled = false; draw(c);
 };
 
 export function initPanel(app: App, pane: HTMLElement, tabs: NodeListOf<HTMLButtonElement>) {

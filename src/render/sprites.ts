@@ -1,35 +1,23 @@
 import { R, type Ctx } from './px';
 import { W, N, SURF, hash, active, type World, type Carry, type Fall, type Ant, type Emote } from '../sim/world';
 import { natalOn } from '../sim/natal';
+import { drawAnt, drawQueen } from './hires';
 import { TREATS, type TreatId } from '../data/treats';
 import { SKW, SKQ, type Skin } from '../data/skins';
 
-/** operária: 3–4 px de corpo, cabeça, antena, 2 quadros de pata, item acima da cabeça */
+/** operária em alta resolução (ver hires.ts) + o que ela carrega na boca */
 export function ant(c: Ctx, x: number, y: number, f: number, col: string, head: string, step: number, big?: boolean, carry?: Carry | null, hat?: boolean) {
-  R(c, x - f, y, 1, 1, col); if (big) R(c, x - 2 * f, y, 1, 1, col);
-  R(c, x, y, 1, 1, col); R(c, x + f, y, 1, 1, head); R(c, x + 2 * f, y - 1, 1, 1, head);
-  const s = step % 2; R(c, x - 1 + s, y + 1, 1, 1, head); R(c, x + 1 - s, y + 1, 1, 1, head);
-  if (hat) santaHat(c, x, y, f);
+  drawAnt(c, x, y, f, col, head, step, big, hat);
   if (!carry) return;
   const cc = carry === 'terra' ? '#8a5a36' : carry === 'lixo' ? '#8f8577' : TREATS[carry].c;
-  R(c, x + f, y - 1, 1, 1, cc);
-  if (carry === 'folha' || carry === 'grilo') { R(c, x + f * 2, y - 2, 1, 1, cc); R(c, x, y - 2, 2, 1, TREATS[carry].d); }
+  const cx = f > 0 ? x + 2.75 : x - 1.75; // na frente da mandíbula
+  R(c, cx, y - 0.5, 1, 1, cc);
+  if (carry === 'folha' || carry === 'grilo') { R(c, cx + f * 0.5, y - 1.25, 1, 0.75, cc); R(c, cx, y - 1.5, 1, 0.5, TREATS[carry].d); }
 }
 
-/** gorro de duende: aba vermelha, verde e pontudo, caído pra trás, com um guizo dourado na ponta */
-function santaHat(c: Ctx, x: number, y: number, f: number) {
-  R(c, x + f, y - 1, 1, 1, '#e23b3b'); R(c, x, y - 1, 1, 1, '#2e9e44'); R(c, x, y - 2, 1, 1, '#3fbf5a'); R(c, x - f, y - 2, 1, 1, '#ffd84a');
-}
-
+/** rainha em alta resolução: maior que as operárias, com coroa (skin) ou fantasia de Papai Noel (Natal) */
 export function queen(c: Ctx, x: number, y: number, f: number, qc: string, qh: string, step: number, crown?: boolean, hat?: boolean) {
-  R(c, x - 3 * f, y - 1, 2, 2, qc); R(c, x - f, y, 1, 1, qc); R(c, x, y, 1, 1, qc); R(c, x + f, y, 1, 1, qh); R(c, x + 2 * f, y - 1, 1, 1, qh); R(c, x - 2 * f, y, 1, 1, qc);
-  const s = step % 2; R(c, x - 1 + s, y + 1, 1, 1, qh); R(c, x + 1 - s, y + 1, 1, 1, qh); R(c, x - s, y + 1, 1, 1, qh); R(c, x - 3 * f, y - 1, 1, 1, qh);
-  if (crown) { R(c, x + f, y - 2, 1, 1, '#ffd84a'); R(c, x, y - 2, 1, 1, '#ffd84a'); R(c, x, y - 3, 1, 1, '#ffe98a'); }
-  else if (hat) {
-    // fantasia de Papai Noel: gorro com pompom, barba branca, cinto preto com fivela e barra branca no abdômen
-    R(c, x + f, y - 1, 1, 1, '#e23b3b'); R(c, x + f, y - 2, 1, 1, '#c42a2a'); R(c, x, y - 2, 1, 1, '#c42a2a'); R(c, x - f, y - 2, 1, 1, '#fff');
-    R(c, x + 2 * f, y, 1, 1, '#fff'); R(c, x, y, 1, 1, '#1a1010'); R(c, x - f, y, 1, 1, '#ffd84a'); R(c, x - 3 * f, y, 2, 1, '#fff');
-  }
+  drawQueen(c, x, y, f, qc, qh, step, crown, hat);
 }
 
 /** ícone 8×8 dos botões de petisco */
@@ -175,7 +163,7 @@ export function drawLife(c: Ctx, w: World, now: number) {
   const wk = skinColors(SKW, S.skW, w.sp.c, w.sp.h), hat = natalOn(w);
   for (const a of w.ants) ant(c, a.i % W, surfY(w, a.i) + hop(a, now), a.face, wk.c, wk.h, a.step, w.sp.big, a.carry, hat);
   const qk = skinColors(SKQ, S.skQ, w.sp.c, w.sp.h), q = w.queen;
-  queen(c, q.i % W, surfY(w, q.i), q.face, hat ? '#d63a3a' : qk.c, qk.h, q.step, hat ? false : qk.crown, hat); // no Natal a rainha tira a coroa e vira Papai Noel
+  queen(c, q.i % W, surfY(w, q.i), q.face, qk.c, qk.h, q.step, hat ? false : qk.crown, hat); // no Natal a rainha tira a coroa e vira Papai Noel
   // balões por cima de tudo
   for (const a of w.ants) bubble(c, a, a.i % W, surfY(w, a.i) + hop(a, now), now);
   bubble(c, q, q.i % W, surfY(w, q.i) - 1, now);
