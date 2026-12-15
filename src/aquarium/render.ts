@@ -1,5 +1,6 @@
 // Desenho do recife em pixel art 240×150.
 import { R, disk, type Ctx } from '../render/px';
+import { PX } from '../render/hires';
 import { hash, rng } from '../sim/world';
 import { AW, AH, growth, type Reef, type Fish, type Coral, type FishKind } from './sim';
 
@@ -156,6 +157,7 @@ export function createReefRenderer(cv: HTMLCanvasElement) {
   return {
     frame(r: Reef, dark: number, now: number) {
       if (r.S.seed !== seed) { seed = r.S.seed; drawStatic(bg.getContext('2d')!, r); }
+      ctx.setTransform(PX, 0, 0, PX, 0, 0); ctx.imageSmoothingEnabled = false;
       const c = ctx, t = now / 1000, g = growth(r);
       c.drawImage(bg, 0, 0);
 

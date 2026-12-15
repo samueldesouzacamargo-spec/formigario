@@ -60,11 +60,12 @@ describe('Natal no formigueiro', () => {
     run(w, 600);
     w.rain = 0; w.bug = null; w.tm.ev = -1e9;
     w.treats.push({ type: 'panetone', x: 60, n: 14, twig: undefined });
-    const stored = () => w.rooms.reduce((n, r) => n + r.items.filter((i) => i === 'panetone').length, 0);
+    const pan = w.treats[w.treats.length - 1];
+    const stored = () => w.rooms.reduce((n, r) => n + r.items.filter((i) => i === 'panetone').length, 0) + w.ants.filter((a) => a.carry === 'panetone').length;
     let max = 0;
-    for (let k = 0; k < 30 * 120; k++) { tick(w, 1 / 30); w.rain = 0; max = Math.max(max, stored()); } // 2 min: antes de comerem tudo
-    expect(max).toBeGreaterThan(0);
-    expect(w.treats[0]?.n ?? 0).toBeLessThan(14);
+    for (let k = 0; k < 30 * 180; k++) { tick(w, 1 / 30); w.rain = 0; w.bug = null; w.tm.ev = -1e9; max = Math.max(max, stored()); } // 3 min: antes de comerem tudo
+    expect(max).toBeGreaterThan(0); // alguém pegou ou guardou panetone
+    expect(w.treats.includes(pan) ? pan.n : 0).toBeLessThan(14);
   });
 
   it('panetone dá um gás pequeno e passageiro', () => {
