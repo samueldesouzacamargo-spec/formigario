@@ -46,7 +46,7 @@ export function initPanel(app: App, pane: HTMLElement, tabs: NodeListOf<HTMLButt
       pane.innerHTML = `<p class="small" style="margin:0 0 10px">Trocar de espécie começa uma fazenda nova. Espécies novas aparecem conforme sua colônia sobe de nível (seu recorde: nível ${S.best}).</p><div class="grid">${Object.entries(SPECIES).map(([k, s]) => `<button class="opt${open(k) ? '' : ' locked'}" aria-pressed="${S.sp === k}" aria-disabled="${!open(k)}" data-s="${k}"><canvas width="12" height="6"></canvas><div><b>${s.name}</b><span>${s.sub}</span><span>${open(k) ? `Petiscos: ${s.treats.map((t) => TREATS[t].name.toLowerCase()).join(', ')}` : `Libera quando alguma colônia chegar ao nível ${s.unlock}`}</span></div></button>`).join('')}</div>`;
       pane.querySelectorAll<HTMLButtonElement>('.opt').forEach((o) => {
         const id = o.dataset.s as SpeciesId, s = SPECIES[id];
-        paint(o.querySelector('canvas'), (c) => ant(c, 6, 3, 1, open(id) ? s.c : '#5a4a3c', open(id) ? s.h : '#3a2e24', 0, 'big' in s));
+        paint(o.querySelector('canvas'), (c) => ant(c, 6, 4, 1, id, open(id) ? s.c : '#5a4a3c', open(id) ? s.h : '#3a2e24', 0, null, false, id === 'bala' ? 0.85 : 1));
         o.onclick = async () => {
           if (app.w.S.sp === id || !open(id)) return;
           if (!(await ask(`Trocar pra ${s.name} começa uma fazenda nova. A colônia atual será perdida.`, `Trocar pra ${s.name}`))) return;
@@ -63,12 +63,12 @@ export function initPanel(app: App, pane: HTMLElement, tabs: NodeListOf<HTMLButt
         <h3 style="margin-top:14px">Rainha</h3><div class="grid two">${SKQ.map((s) => `<button class="opt" aria-pressed="${S.skQ === s.id}" data-q="${s.id}"><canvas width="12" height="6"></canvas><b>${s.name}</b></button>`).join('')}</div>`;
       pane.querySelectorAll<HTMLButtonElement>('[data-w]').forEach((o) => {
         const s = SKW.find((x) => x.id === o.dataset.w)!;
-        paint(o.querySelector('canvas'), (c) => ant(c, 6, 3, 1, s.c ?? sp.c, s.h ?? sp.h, 0, sp.big));
+        paint(o.querySelector('canvas'), (c) => ant(c, 6, 4, 1, S.sp as SpeciesId, s.c ?? sp.c, s.h ?? sp.h, 0, null, false, S.sp === 'bala' ? 0.85 : 1));
         o.onclick = () => { app.w.S.skW = s.id; render(); app.save(); };
       });
       pane.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((o) => {
         const s = SKQ.find((x) => x.id === o.dataset.q)!;
-        paint(o.querySelector('canvas'), (c) => queen(c, 6, 3, 1, s.c ?? sp.c, s.h ?? sp.h, 0, s.crown));
+        paint(o.querySelector('canvas'), (c) => queen(c, 6, 4, 1, S.sp as SpeciesId, s.c ?? sp.c, s.h ?? sp.h, s.crown, 0.62));
         o.onclick = () => { app.w.S.skQ = s.id; render(); app.save(); };
       });
     }

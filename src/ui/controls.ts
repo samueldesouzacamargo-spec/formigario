@@ -38,7 +38,7 @@ export function initControls(app: App, opts: Opts, onOpts: (o: Opts) => void, on
     const list: TreatId[] = [...app.w.sp.treats, ...(natalOn(app.w) ? ['panetone' as const] : [])]; // panetone só na temporada de Natal
     el.treats.innerHTML = list.map((t) => `<button data-tr="${t}" aria-label="Dar ${TREATS[t].name}"><canvas width="8" height="8"></canvas><span>${TREATS[t].name}</span></button>`).join('');
     el.treats.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
-      treatIcon(b.querySelector('canvas')!.getContext('2d')!, b.dataset.tr as keyof typeof TREATS);
+      treatIcon(b.querySelector('canvas')!, b.dataset.tr as keyof typeof TREATS);
       b.onclick = () => { if (app.cool > 0) return; addTreat(app.w, b.dataset.tr as keyof typeof TREATS); app.cool = 3; };
     });
   }

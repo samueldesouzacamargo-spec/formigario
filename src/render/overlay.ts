@@ -17,7 +17,7 @@ export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
   const sky = document.createElement('canvas'); sky.width = W; sky.height = SURF;
   const hills = document.createElement('canvas'); hills.width = W; hills.height = SURF; // só com sol/lua pelo relógio
   const ter = document.createElement('canvas'); ter.width = W; ter.height = H;
-  const tctx = ter.getContext('2d')!, img = tctx.createImageData(W, H);
+  const tctx = ter.getContext('2d')!, img = tctx.createImageData(W, H), openM = new Uint8Array(W * H);
   // versões 4× suavizadas (Scale2x) do céu, dos morros e da terra
   const big = (w: number, h: number) => { const k = document.createElement('canvas'); k.width = w * PX; k.height = h * PX; return k; };
   const skyHi = big(W, SURF), hillsHi = big(W, SURF), terHi = big(W, H);
@@ -40,7 +40,7 @@ export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
         w.dirty = true;
       }
       const rain: Rain = w.rain > 0 ? (w.wx.storm ? 2 : 1) : 0, date = new Date();
-      if (w.dirty) { drawTerrain(img, w, showPlan); upscaleInto(img, terHi); }
+      if (w.dirty) { drawTerrain(img, w, showPlan, openM); upscaleInto(img, terHi); }
       ctx.drawImage(skyHi, 0, 0, W, SURF);
       drawSkyBack(ctx, clock, rain, now, date);
       if (clock) ctx.drawImage(hillsHi, 0, 0, W, SURF);
