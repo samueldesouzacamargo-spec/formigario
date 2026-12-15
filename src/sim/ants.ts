@@ -299,7 +299,7 @@ export function addTreat(w: World, type: TreatId) {
 }
 
 /** formiga carregando comida marca o caminho de volta */
-const FOOD = new Set(['folha', 'acucar', 'grilo']);
+const FOOD = new Set(['folha', 'acucar', 'grilo', 'panetone']);
 const deposit = (w: World, a: Ant) => { if (a.carry && FOOD.has(a.carry)) w.ph[a.i] = Math.min(12, w.ph[a.i] + 1); };
 
 function advance(a: Ant, d: number, rate: number, done: () => void, onStep?: () => void) {

@@ -9,6 +9,7 @@ import { ant, queen } from '../render/sprites';
 import type { App } from './app';
 import { ask } from './dialog';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { inSeason } from '../sim/natal';
 
 const paint = (cnv: HTMLCanvasElement | null, draw: (c: CanvasRenderingContext2D) => void) => {
   const c = cnv!.getContext('2d')!; c.imageSmoothingEnabled = false; draw(c);
@@ -22,13 +23,17 @@ export function initPanel(app: App, pane: HTMLElement, tabs: NodeListOf<HTMLButt
     if (tab === 'bg') {
       const list = BGS.filter((b) => cat === 'Todos' || b.cat === cat);
       pane.className = 'card';
+      const xmas = inSeason(app.w.life.clock()); // o clima de Natal só existe de 1/12 a 6/1
       pane.innerHTML = `<label class="toggle"><input type="checkbox" id="daynight" ${S.dayNight ? 'checked' : ''}> Céu segue o relógio (dia e noite)</label>
+        ${xmas ? `<label class="toggle"><input type="checkbox" id="natal" ${S.natal !== false ? 'checked' : ''}> Clima de Natal (neve, gorros, luzinhas e panetone)</label>` : ''}
         <div class="chips">${CATS.map((c) => `<button aria-pressed="${c === cat}" data-c="${c}">${c}</button>`).join('')}</div>
         <div class="grid">${list.map((b) => `<button class="opt" aria-pressed="${S.bg === b.id}" data-b="${b.id}"><canvas width="${W}" height="${SURF}"></canvas><b>${b.name}</b><span>${b.cat}</span></button>`).join('')}</div>`;
       pane.querySelectorAll<HTMLButtonElement>('.opt').forEach((o, k) => {
         paint(o.querySelector('canvas'), (c) => drawBg(c, list[k]));
         o.onclick = () => { app.w.S.bg = o.dataset.b!; render(); app.save(); };
       });
+      const nt = pane.querySelector<HTMLInputElement>('#natal');
+      if (nt) nt.onchange = () => { app.w.S.natal = nt.checked ? undefined : false; app.w.dirty = true; app.refresh(); app.save(); };
       pane.querySelector<HTMLInputElement>('#daynight')!.onchange = (e) => { app.w.S.dayNight = (e.target as HTMLInputElement).checked; app.save(); };
       pane.querySelectorAll<HTMLButtonElement>('.chips button').forEach((b) => (b.onclick = () => { cat = b.dataset.c!; render(); }));
     } else if (tab === 'sp') {

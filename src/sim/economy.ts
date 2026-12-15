@@ -3,9 +3,10 @@ import { W, totalFood, roomOf, calcWant, log, type World } from './world';
 import { spawn, birthCell, digCell, dropTreat } from './ants';
 import { walkable } from './path';
 import { localThink } from './brain/local';
-import { startRain, startWorm, startBug, startBanquet, startMarch, nature } from './events';
+import { startRain, startWorm, startBug, startBanquet, startMarch, startSleigh, nature } from './events';
+import { natalOn, isNatalDay } from './natal';
 import { rebalance } from './roles';
-import { stepLife, react, TRAITS } from './life';
+import { stepLife, react, TRAITS, isNight } from './life';
 import { levelOf, antCap } from '../data/levels';
 import { SPECIES } from '../data/species';
 import { ROOMS } from '../data/rooms';
@@ -102,6 +103,7 @@ export function weather(w: World, d: number) {
   else if (r < 0.40 && !w.rain && !w.bug && w.level >= 1 && w.ants.length >= 4) startBug(w);
   else if (r < 0.44 && !w.rain && w.level >= 2 && w.treats.length + w.falls.length < 2) startBanquet(w);
   else if (r < 0.52 && w.sp.swarm && !w.rain && !w.march && w.ants.length >= 6) startMarch(w);
+  else if (natalOn(w) && !w.rain && !w.sleigh && isNight(w) && w.treats.length + w.falls.length < 2 && r > 1 - (isNatalDay(w.life.clock()) ? 0.45 : 0.12)) startSleigh(w); // trenó: de noite na temporada; no dia 24 e 25 quase sempre
 }
 
 export const fmtDur = (s: number) => {

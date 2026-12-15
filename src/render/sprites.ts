@@ -1,23 +1,31 @@
 import { R, type Ctx } from './px';
 import { W, N, SURF, hash, active, type World, type Carry, type Fall, type Ant, type Emote } from '../sim/world';
+import { natalOn } from '../sim/natal';
 import { TREATS, type TreatId } from '../data/treats';
 import { SKW, SKQ, type Skin } from '../data/skins';
 
 /** operária: 3–4 px de corpo, cabeça, antena, 2 quadros de pata, item acima da cabeça */
-export function ant(c: Ctx, x: number, y: number, f: number, col: string, head: string, step: number, big?: boolean, carry?: Carry | null) {
+export function ant(c: Ctx, x: number, y: number, f: number, col: string, head: string, step: number, big?: boolean, carry?: Carry | null, hat?: boolean) {
   R(c, x - f, y, 1, 1, col); if (big) R(c, x - 2 * f, y, 1, 1, col);
   R(c, x, y, 1, 1, col); R(c, x + f, y, 1, 1, head); R(c, x + 2 * f, y - 1, 1, 1, head);
   const s = step % 2; R(c, x - 1 + s, y + 1, 1, 1, head); R(c, x + 1 - s, y + 1, 1, 1, head);
+  if (hat) santaHat(c, x, y, f);
   if (!carry) return;
   const cc = carry === 'terra' ? '#8a5a36' : carry === 'lixo' ? '#8f8577' : TREATS[carry].c;
   R(c, x + f, y - 1, 1, 1, cc);
   if (carry === 'folha' || carry === 'grilo') { R(c, x + f * 2, y - 2, 1, 1, cc); R(c, x, y - 2, 2, 1, TREATS[carry].d); }
 }
 
-export function queen(c: Ctx, x: number, y: number, f: number, qc: string, qh: string, step: number, crown?: boolean) {
+/** gorro de Natal: 2 px de vermelho na cabeça e um pompom branco caído pra trás */
+function santaHat(c: Ctx, x: number, y: number, f: number) {
+  R(c, x + f, y - 1, 1, 1, '#e23b3b'); R(c, x, y - 1, 1, 1, '#c42a2a'); R(c, x - f, y - 1, 1, 1, '#fff');
+}
+
+export function queen(c: Ctx, x: number, y: number, f: number, qc: string, qh: string, step: number, crown?: boolean, hat?: boolean) {
   R(c, x - 3 * f, y - 1, 2, 2, qc); R(c, x - f, y, 1, 1, qc); R(c, x, y, 1, 1, qc); R(c, x + f, y, 1, 1, qh); R(c, x + 2 * f, y - 1, 1, 1, qh); R(c, x - 2 * f, y, 1, 1, qc);
   const s = step % 2; R(c, x - 1 + s, y + 1, 1, 1, qh); R(c, x + 1 - s, y + 1, 1, 1, qh); R(c, x - s, y + 1, 1, 1, qh); R(c, x - 3 * f, y - 1, 1, 1, qh);
   if (crown) { R(c, x + f, y - 2, 1, 1, '#ffd84a'); R(c, x, y - 2, 1, 1, '#ffd84a'); R(c, x, y - 3, 1, 1, '#ffe98a'); }
+  else if (hat) { R(c, x + f, y - 1, 1, 1, '#e23b3b'); R(c, x + f, y - 2, 1, 1, '#c42a2a'); R(c, x, y - 2, 1, 1, '#c42a2a'); R(c, x - f, y - 2, 1, 1, '#fff'); }
 }
 
 /** ícone 8×8 dos botões de petisco */
@@ -26,6 +34,7 @@ export function treatIcon(c: Ctx, type: TreatId) {
   c.clearRect(0, 0, 8, 8);
   if (type === 'folha') { R(c, 1, 3, 6, 2, d.c); R(c, 2, 2, 4, 1, d.c); R(c, 2, 5, 3, 1, d.c); R(c, 1, 4, 6, 1, d.d); R(c, 0, 5, 1, 1, d.d); }
   else if (type === 'acucar') { R(c, 1, 2, 5, 5, d.c); R(c, 1, 6, 5, 1, d.d); R(c, 6, 1, 1, 1, '#ffe27a'); }
+  else if (type === 'panetone') { R(c, 2, 1, 4, 1, d.c); R(c, 1, 2, 6, 4, d.c); R(c, 0, 6, 8, 1, d.d); R(c, 2, 3, 1, 1, '#c0392b'); R(c, 5, 2, 1, 1, '#2e7d25'); R(c, 4, 4, 1, 1, '#c0392b'); R(c, 3, 5, 1, 1, d.d); }
   else { R(c, 1, 3, 5, 2, d.c); R(c, 6, 2, 1, 2, d.d); R(c, 0, 5, 1, 2, d.d); R(c, 3, 5, 1, 2, d.d); R(c, 5, 5, 2, 1, d.d); R(c, 7, 1, 1, 1, d.d); }
 }
 
@@ -75,6 +84,7 @@ function falling(c: Ctx, f: Fall, now: number) {
   if (f.twig) twig(c, x, y, f.n, Math.sin(t * 4 + f.x) * 0.4);
   else if (f.type === 'folha') { const flip = (now / 260 | 0) % 2; R(c, x - 1, y, 3, 1, d.c); R(c, x - 1 + flip * 2, y - 1, 1, 1, d.d); R(c, x + 1 - flip * 2, y + 1, 1, 1, d.c); }
   else if (f.type === 'acucar') { R(c, x - 1, y - 1, 3, 3, d.c); R(c, x - 1, y + 1, 3, 1, d.d); }
+  else if (f.type === 'panetone') { R(c, x - 2, y - 2, 4, 1, d.c); R(c, x - 3, y - 1, 6, 3, d.c); R(c, x - 3, y + 1, 6, 1, d.d); R(c, x - 1, y - 1, 1, 1, '#c0392b'); R(c, x + 1, y, 1, 1, '#2e7d25'); }
   else { R(c, x - 2, y - 1, 4, 2, d.c); R(c, x + 2, y - 2, 1, 1, d.d); R(c, x - 2, y + 1, 1, 1, d.d); }
 }
 
@@ -147,12 +157,13 @@ export function drawLife(c: Ctx, w: World, now: number) {
     if (t.twig) twig(c, x, y - 1, t.n, 0);
     else if (t.type === 'folha') for (let k = 0; k < s + 1; k++) { R(c, x - 2 + k * 2, y - 1 - (k % 2), 3, 1, d.c); R(c, x - 1 + k * 2, y - 2 - (k % 2), 1, 1, d.d); }
     else if (t.type === 'acucar') { R(c, x - 1, y - s, s + 1, s, d.c); R(c, x - 1, y - 1, s + 1, 1, d.d); if ((now / 300 | 0) % 2) R(c, x + s, y - s - 1, 1, 1, '#fff'); }
+    else if (t.type === 'panetone') { const hw = Math.min(3, 1 + (s >> 1)); R(c, x - hw + 1, y - 4, hw * 2 - 2, 1, d.c); R(c, x - hw, y - 3, hw * 2, 3, d.c); R(c, x - hw, y - 1, hw * 2, 1, d.d); R(c, x - hw + 1, y - 3, 1, 1, '#c0392b'); R(c, x + 1, y - 2, 1, 1, '#2e7d25'); if ((now / 400 | 0) % 2) R(c, x + hw, y - 5, 1, 1, '#fff6b0'); }
     else { R(c, x - 2, y - 2, Math.min(6, s + 3), 2, d.c); R(c, x - 3, y - 2, 1, 1, d.d); R(c, x + 2, y - 3, 2, 1, d.d); R(c, x - 1, y, 1, 1, d.d); R(c, x + 2, y, 1, 1, d.d); }
   }
-  const wk = skinColors(SKW, S.skW, w.sp.c, w.sp.h);
-  for (const a of w.ants) ant(c, a.i % W, surfY(w, a.i) + hop(a, now), a.face, wk.c, wk.h, a.step, w.sp.big, a.carry);
+  const wk = skinColors(SKW, S.skW, w.sp.c, w.sp.h), hat = natalOn(w);
+  for (const a of w.ants) ant(c, a.i % W, surfY(w, a.i) + hop(a, now), a.face, wk.c, wk.h, a.step, w.sp.big, a.carry, hat);
   const qk = skinColors(SKQ, S.skQ, w.sp.c, w.sp.h), q = w.queen;
-  queen(c, q.i % W, surfY(w, q.i), q.face, qk.c, qk.h, q.step, qk.crown);
+  queen(c, q.i % W, surfY(w, q.i), q.face, qk.c, qk.h, q.step, qk.crown, hat);
   // balões por cima de tudo
   for (const a of w.ants) bubble(c, a, a.i % W, surfY(w, a.i) + hop(a, now), now);
   bubble(c, q, q.i % W, surfY(w, q.i) - 1, now);

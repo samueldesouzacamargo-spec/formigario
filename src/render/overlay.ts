@@ -7,6 +7,8 @@ import { drawTerrain } from './terrain';
 import { drawLife } from './sprites';
 import { drawSkyBack, drawSkyFront, type Rain } from './sky';
 import { drawCritters, invader, marchColumn } from './critters';
+import { natalOn } from '../sim/natal';
+import { snowify, drawSnowGround, drawNatalFront } from './natal';
 
 export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
   const ctx = cv.getContext('2d')!;
@@ -21,11 +23,13 @@ export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
     reset() { tagKey = '-'; tags.innerHTML = ''; },
     frame(w: World, showPlan: boolean, now: number) {
       const b = BGS.find((x) => x.id === w.S.bg) || BGS[0], clock = w.S.dayNight && b.cel[0] === 'sun';
-      if (w.S.bg + clock !== bgId) {
-        bgId = w.S.bg + clock; bg = b;
+      const nat = natalOn(w);
+      if (w.S.bg + clock + nat !== bgId) {
+        bgId = w.S.bg + clock + nat; bg = b;
         const c = sky.getContext('2d')!, h = hills.getContext('2d')!;
         c.clearRect(0, 0, W, SURF); h.clearRect(0, 0, W, SURF);
         drawBg(c, bg, clock ? 'back' : 'all'); if (clock) drawBg(h, bg, 'front');
+        if (nat) { snowify(clock ? h : c, bg); }
         w.dirty = true;
       }
       const rain: Rain = w.rain > 0 ? (w.wx.storm ? 2 : 1) : 0, date = new Date();
@@ -34,11 +38,13 @@ export function createRenderer(cv: HTMLCanvasElement, tags: HTMLElement) {
       drawSkyBack(ctx, clock, rain, now, date);
       if (clock) ctx.drawImage(hills, 0, 0);
       ctx.drawImage(ter, 0, 0);
+      if (nat) drawSnowGround(ctx, w);
       drawLife(ctx, w, now);
       if (w.bug && w.bug.x >= -6 && w.bug.x < W + 6) { const bx = Math.max(0, Math.min(W - 1, w.bug.x)); invader(ctx, w.bug.x, SURF - 1 - w.S.mound[bx], w.bug.dir, w.bug.step, w.bug.state === 'luta'); }
       if (w.march) marchColumn(ctx, w, now);
       drawSkyFront(ctx, bg, w.S.dayNight, rain, now, date);
       drawCritters(ctx, bg, w.S.mound, w.S.dayNight, w.rain > 0, now);
+      if (nat) drawNatalFront(ctx, w, now, rain);
       // etiquetas só mudam quando uma câmara abre ou a planta liga
       const open = w.rooms.filter((r) => showPlan || (r.ph <= w.level && active(r)));
       const key = showPlan + open.map((r) => r.cx).join();

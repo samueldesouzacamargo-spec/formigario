@@ -3,6 +3,7 @@
 import { W, H, SURF, log, active, type World } from './world';
 import { takeCover, dropTreat, rally } from './ants';
 import { react, emote } from './life';
+import { TREATS } from '../data/treats';
 
 const wake = (w: World) => { w.brain.t = 0; w.brain.lock = 0; w.brain.event = true; };
 
@@ -111,6 +112,34 @@ function stepMarch(w: World, d: number) {
   }
 }
 
+/** noite de Natal: um trenó cruza o céu e solta panetones perto do formigueiro */
+export const SLEIGH_SPEED = 11; // px/s
+export function startSleigh(w: World) {
+  const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+  w.sleigh = { x: dir > 0 ? -16 : W + 16, dir, drops: 0, t: 0 };
+  log(w, 'Noite de Natal! Um trenó vermelho cruza o céu, com sininhos e tudo.');
+  react(w, 'natal'); wake(w);
+  w.fx.chime++;
+}
+function stepSleigh(w: World, d: number) {
+  const s = w.sleigh;
+  if (!s) return;
+  s.t += d; s.x += s.dir * SLEIGH_SPEED * d;
+  // solta um panetone a cada ~1/4 do caminho, na altura do trenó
+  const prog = s.dir > 0 ? s.x / W : 1 - s.x / W;
+  if (s.drops < 3 && prog > 0.2 + s.drops * 0.25 && s.x > 6 && s.x < W - 6) {
+    s.drops++;
+    w.falls.push({ type: 'panetone', x: Math.round(s.x), y: 8, vy: 22, n: TREATS.panetone.n, twig: false });
+    if (s.drops === 1) log(w, 'O trenó deixou cair um panetone! Todo mundo pra fora!');
+  }
+  if (s.x < -20 || s.x > W + 20) {
+    w.sleigh = null; w.S.cnt.natal++; w.fx.chime++;
+    log(w, 'O trenó sumiu no escuro. Fica o cheirinho de panetone e as luzinhas piscando.');
+    for (const a of w.ants) if (Math.random() < 0.5) emote(a, 'coracao', 3);
+    emote(w.queen, 'brilho', 5);
+  }
+}
+
 function stepStorm(w: World, d: number) {
   const x = w.wx, open = w.S.dug[SURF * W + w.ex] === 1;
   if (w.rain > 0 && x.storm) {
@@ -170,4 +199,5 @@ export function nature(w: World, d: number) {
   stepWorm(w, d);
   stepBug(w, d);
   stepMarch(w, d);
+  stepSleigh(w, d);
 }

@@ -3,6 +3,7 @@
 import { R, type Ctx } from './px';
 import { W, SURF, type World } from '../sim/world';
 import { ant } from './sprites';
+import { natalOn } from '../sim/natal';
 import { darkness } from './sky';
 import type { Bg } from '../data/backgrounds';
 
@@ -89,7 +90,7 @@ export function marchColumn(c: Ctx, w: World, now: number) {
     const x = m.x - m.dir * k * 3, ground = Math.max(0, Math.min(W - 1, x));
     if (x < -2 || x >= W + 2) continue;
     const y = SURF - 1 - w.S.mound[ground], wob = ((now / 120 + k) | 0) % 2;
-    ant(c, x, y, m.dir, w.sp.c, w.sp.h, m.step + k, false, null);
+    ant(c, x, y, m.dir, w.sp.c, w.sp.h, m.step + k, false, null, natalOn(w));
     if (k % 4 === 1) R(c, x + m.dir, y - 2 - wob, 1, 1, '#d9c36a'); // levando um pedacinho de presa
   }
 }

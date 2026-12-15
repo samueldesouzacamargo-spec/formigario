@@ -60,6 +60,7 @@ function context(w: World): Ctx {
       folha: ['Folhas frescas na superfície. Cortar, carregar, direto pro jardim de fungo.', 'Folha nova lá em cima! Fila indiana, tesouras afiadas.', 'Cheiro de folha verde. O fungo vai adorar.'],
       acucar: ['Cheiro de açúcar lá em cima! Todas as coletoras pra superfície.', 'Açúcar! Quem chegar primeiro escolhe o pedaço.', 'Um torrão inteiro de açúcar. Hoje é dia de festa.'],
       grilo: ['Um grilo! Equipe de mordida, agora. Pedaço por pedaço pra despensa.', 'Grilo na superfície. As corajosas já estão lá, as outras vão atrás.', 'Proteína! Esse grilo alimenta o berçário por dias.'],
+      panetone: ['Cheiro de panetone no ar! Fruta cristalizada pra todo mundo.', 'Panetone lá em cima. Quem chegar primeiro fica com a uva-passa.', 'Um panetone inteiro! Hoje a colônia faz ceia.'],
     }[tr.type];
     return { key: 'petisco' + tr.type, lines: pool };
   }
